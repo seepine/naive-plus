@@ -8,6 +8,20 @@ import { runAsync } from '../../utils'
 
 const { name, bemClass } = useCreate('np-button')
 
+/**
+ * naive-ui 中 `dashed` / `ghost` / `text` 不能与
+ * `secondary` / `tertiary` / `quaternary` 同时使用，
+ * 显式开启任意一项时都不再追加默认的 `secondary`
+ */
+const SECONDARY_CONFLICT_KEYS = [
+  'secondary',
+  'tertiary',
+  'quaternary',
+  'dashed',
+  'ghost',
+  'text',
+] as const
+
 export default defineComponent({
   name,
   props: npButtonProps,
@@ -116,11 +130,11 @@ export default defineComponent({
     }
 
     const isSecondary = computed(() => {
-      return (
-        merged.value.type === 'default' &&
-        merged.value.props?.ghost !== true &&
-        merged.value.props?.dashed !== true
-      )
+      if (merged.value.type !== 'default') {
+        return false
+      }
+      const buttonProps = merged.value.props
+      return !SECONDARY_CONFLICT_KEYS.some(key => Boolean(buttonProps?.[key]))
     })
 
     const style = computed(() => {

@@ -22,6 +22,10 @@ permalink: /components/np-button/
 
 <demo src="../__demos__/type.vue"></demo>
 
+## 按钮形态
+
+可通过 `props` 透传 naive-ui 的按钮形态：`text`、`dashed`、`ghost`、`tertiary`、`quaternary`。
+
 ## 属性
 
 ### Props

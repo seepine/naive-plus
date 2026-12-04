@@ -23,6 +23,10 @@ Use the `:click` prop to replace the original `@click` event.
 
 <demo src="../__demos__/type.en.vue"></demo>
 
+## Button Variants
+
+Naive UI button variants (`text`, `dashed`, `ghost`, `tertiary`, `quaternary`) can be passed through `props`.
+
 ## Props
 
 ### Props

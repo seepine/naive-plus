@@ -155,6 +155,22 @@ describe('NpForm', () => {
     expect((footer.element as HTMLElement).style.justifyContent).toBe('start')
   })
 
+  test('footer submit/reset buttons support size config', async () => {
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      footer: {
+        submitBtn: { size: 'small' },
+        resetBtn: { size: 'large' },
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    const buttons = wrapper.findAll('.np-form__footer button')
+    expect(buttons[0].classes()).toContain('n-button--small-type')
+    expect(buttons[1].classes()).toContain('n-button--large-type')
+  })
+
   test('footer align right aligns content and feedback to the end', async () => {
     const option: FormOption<Record<string, any>> = {
       columns: [{ label: '姓名', key: 'fullName' }],

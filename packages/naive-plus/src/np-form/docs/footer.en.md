@@ -27,8 +27,8 @@ Set `align="right"` to align the footer content to the end. The validation feedb
 
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
-| submitBtn | Whether to show the submit button | boolean | true |
-| resetBtn | Whether to show the reset button | boolean | true |
+| submitBtn | Submit button config, `false` to hide it | `false \| { text?, size?, props? }` | shown |
+| resetBtn | Reset button config, `false` to hide it | `false \| { text?, size?, props? }` | shown |
 | submitErrorFeedback | Whether to show the submit (`onSubmit`) error message as the feedback of the footer form item | boolean | true |
 | align | Footer content alignment; `right` aligns to the end and moves the validation feedback to the end as well | `'left' \| 'right'` | `'left'` |
 | prefixRender | Prefix render function | `(data)=>VNode` | - |

@@ -157,6 +157,7 @@ export default defineComponent({
         type={merged.value.type}
         secondary={isSecondary.value}
         {...merged.value.props}
+        size={merged.value.size}
         disabled={loading.value || merged.value.props?.disabled}
         onClick={handleClick}
       >

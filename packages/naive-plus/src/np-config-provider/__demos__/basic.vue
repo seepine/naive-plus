@@ -6,9 +6,7 @@ import { NpConfigProvider } from '../index'
 const componentOptions: NpComponentOptions = {
   Button: {
     type: 'primary',
-    props: {
-      size: 'small',
-    },
+    size: 'small',
   },
   Cell: {
     hover: true,
@@ -23,7 +21,7 @@ const componentOptions: NpComponentOptions = {
       <span>config-provider 改为 primary + small</span>
       <div style="display: flex; gap: 8px">
         <np-button>默认</np-button>
-        <np-button type="error" :props="{ size: 'medium' }">设置prop</np-button>
+        <np-button type="error" size="medium">设置size</np-button>
       </div>
       <span>config-provider 改为 hover + arrow = true</span>
       <np-cell label="单元格默认 hover + 箭头" value="默认值" />

@@ -37,6 +37,7 @@ Naive UI button variants (`text`, `dashed`, `ghost`, `tertiary`, `quaternary`) c
 | loading-delay | Loading delay in ms | number | 250 |
 | click | Click handler | `() => Promise<void>` | - |
 | type | Theme style | `default/primary/warning/success/info/error` | default |
+| size | Size (`props.size` is no longer supported) | `tiny/small/medium/large` | medium |
 | props | Other button props | object -> [Button Props](https://www.naiveui.com/en-US/light/components/button#Button-Props) | |
 
 ### Events
@@ -65,7 +66,7 @@ Use [NpConfigProvider](/en/components/np-config-provider/) to change the default
 
 ```vue
 <np-config-provider
-  :component-options="{ Button: { type: 'primary', props: { size: 'small' } } }"
+  :component-options="{ Button: { type: 'primary', size: 'small' } }"
 >
   <np-button>Button</np-button>
 </np-config-provider>

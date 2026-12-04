@@ -28,6 +28,26 @@ describe('NpButton', () => {
     errorSpy.mockRestore()
   })
 
+  test('size 透传给 n-button', async () => {
+    const wrapper = mount(NpButton, { props: { size: 'small' } })
+    await nextTick()
+    expect(wrapper.findComponent(NButton).props('size')).toBe('small')
+  })
+
+  test('顶层 size 优先，props.size 不再生效', async () => {
+    // props.size 已从类型中移除，这里用类型断言验证旧写法不会再透传
+    const legacyProps = { size: 'small' } as ButtonProps
+    const withTopLevel = mount(NpButton, {
+      props: { size: 'large', props: legacyProps },
+    })
+    await nextTick()
+    expect(withTopLevel.findComponent(NButton).props('size')).toBe('large')
+
+    const legacyOnly = mount(NpButton, { props: { props: legacyProps } })
+    await nextTick()
+    expect(legacyOnly.findComponent(NButton).props('size')).toBeUndefined()
+  })
+
   test('默认主题自动附加 secondary', async () => {
     const wrapper = mount(NpButton)
     await nextTick()

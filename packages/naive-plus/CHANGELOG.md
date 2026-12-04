@@ -1,5 +1,15 @@
 # naive-plus
 
+## 0.1.0-beta.28
+
+### Minor Changes
+
+- [#45](https://github.com/seepine/naive-plus/pull/45) [`a3b2387`](https://github.com/seepine/naive-plus/commit/a3b2387c09395499379c83dfcc5bf5699f466fc7) Thanks [@seepine](https://github.com/seepine)! - feat(np-button): add top-level size prop, props.size no longer takes effect
+
+### Patch Changes
+
+- [#45](https://github.com/seepine/naive-plus/pull/45) [`01c1e0d`](https://github.com/seepine/naive-plus/commit/01c1e0dccc613e3f397f0b2253f40751f79f082b) Thanks [@seepine](https://github.com/seepine)! - fix(np-button): skip default secondary when text, dashed, ghost, tertiary or quaternary is used
+
 ## 0.1.0-beta.27
 
 ### Minor Changes

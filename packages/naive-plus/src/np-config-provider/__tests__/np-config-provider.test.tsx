@@ -15,6 +15,7 @@ import {
   NRadioGroup,
   NUpload,
 } from 'naive-ui'
+import type { ButtonProps } from 'naive-ui'
 import NpConfigProvider from '../src/np-config-provider.vue'
 import NpCell from '../../np-cell/src/np-cell.vue'
 import NpCellGroup from '../../np-cell-group/src/np-cell-group.vue'
@@ -140,15 +141,41 @@ describe('NpConfigProvider', () => {
     expect(wrapper.findComponent(NButton).props('type')).toBe('error')
   })
 
+  test('Button: size 支持顶层 prop 与 provider 配置', () => {
+    const fromProvider = mountWithProvider(
+      { Button: { size: 'large' } },
+      () => <NpButton>按钮</NpButton>
+    )
+    expect(fromProvider.findComponent(NButton).props('size')).toBe('large')
+
+    const fromSelf = mountWithProvider({ Button: { size: 'large' } }, () => (
+      <NpButton size="small">按钮</NpButton>
+    ))
+    expect(fromSelf.findComponent(NButton).props('size')).toBe('small')
+
+    // provider 的 props.size 属于旧写法，已不再生效
+    const legacyProvider = mountWithProvider(
+      { Button: { props: { size: 'large' } as ButtonProps } },
+      () => <NpButton size="small">按钮</NpButton>
+    )
+    expect(legacyProvider.findComponent(NButton).props('size')).toBe('small')
+
+    const legacyOnly = mountWithProvider(
+      { Button: { props: { size: 'large' } as ButtonProps } },
+      () => <NpButton>按钮</NpButton>
+    )
+    expect(legacyOnly.findComponent(NButton).props('size')).toBeUndefined()
+  })
+
   test('Button: 透传 naive-ui 的 props 与 provider 逐层合并', () => {
     const wrapper = mountWithProvider(
-      { Button: { props: { size: 'small', ghost: true } } },
-      () => <NpButton props={{ size: 'medium' }}>按钮</NpButton>
+      { Button: { props: { ghost: true, round: true } } },
+      () => <NpButton props={{ round: false }}>按钮</NpButton>
     )
 
     const nButton = wrapper.findComponent(NButton)
-    expect(nButton.props('size')).toBe('medium')
     expect(nButton.props('ghost')).toBe(true)
+    expect(nButton.props('round')).toBe(false)
   })
 
   test('Button: provider 与组件自身的 style 逐层合并', () => {
@@ -381,7 +408,7 @@ describe('NpConfigProvider', () => {
             align: 'right',
             style: { gap: '8px' },
             formItemProps: { labelWidth: 100 },
-            submitBtn: { text: '保存', props: { size: 'small' } },
+            submitBtn: { text: '保存', size: 'small' },
             resetBtn: false,
           },
         },

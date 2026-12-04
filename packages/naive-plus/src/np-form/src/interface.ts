@@ -344,13 +344,23 @@ export interface FormFooterProps<FormData extends AnyObject = AnyObject> {
     | false
     | {
         text?: string
-        props?: Omit<ButtonProps, 'type' | 'onClick'>
+        /**
+         * 按钮尺寸
+         * @defaultValue medium
+         */
+        size?: ButtonProps['size']
+        props?: Omit<ButtonProps, 'type' | 'size' | 'onClick'>
       }
   resetBtn?:
     | false
     | {
         text?: string
-        props?: Omit<ButtonProps, 'onClick'>
+        /**
+         * 按钮尺寸
+         * @defaultValue medium
+         */
+        size?: ButtonProps['size']
+        props?: Omit<ButtonProps, 'size' | 'onClick'>
       }
 }
 

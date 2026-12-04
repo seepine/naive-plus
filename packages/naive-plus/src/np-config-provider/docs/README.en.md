@@ -58,8 +58,8 @@ Only display-related props are exposed (`Button` is the exception: all props exc
 | style | Style of the footer content container | `CSSProperties` |
 | align | Footer alignment, validation feedback aligns right when `right` | `'left' \| 'right'` |
 | submitErrorFeedback | Whether to show the submit error in the footer feedback | `boolean` |
-| submitBtn | Submit button config, `false` to hide it | `false \| { text?, props? }` |
-| resetBtn | Reset button config, `false` to hide it | `false \| { text?, props? }` |
+| submitBtn | Submit button config, `false` to hide it | `false \| { text?, size?, props? }` |
+| resetBtn | Reset button config, `false` to hide it | `false \| { text?, size?, props? }` |
 
 ### NpTableConfigProps
 

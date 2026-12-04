@@ -79,7 +79,8 @@ const mergeFormColumn = (
 
 type FooterButtonOptions = {
   text?: string
-  props?: Omit<ButtonProps, 'onClick'>
+  size?: ButtonProps['size']
+  props?: Omit<ButtonProps, 'size' | 'onClick'>
 }
 
 /**
@@ -383,13 +384,18 @@ export default defineComponent({
                 type="primary"
                 click={submit}
                 loadingDelay={250}
+                size={submitBtn.size}
                 props={submitBtn.props}
               >
                 {submitBtn.text || footerText.submitBtnText}
               </NpButton>
             ) : undefined}
             {resetBtn ? (
-              <NpButton props={resetBtn.props} click={reset}>
+              <NpButton
+                size={resetBtn.size}
+                props={resetBtn.props}
+                click={reset}
+              >
                 {resetBtn.text || footerText.resetBtnText}
               </NpButton>
             ) : undefined}

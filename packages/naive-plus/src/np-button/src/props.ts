@@ -34,10 +34,17 @@ export const npButtonProps = {
     >,
   },
   /**
-   * 原 t-button 属性
+   * 尺寸
+   * @defaultValue medium
+   */
+  size: {
+    type: String as PropType<'tiny' | 'small' | 'medium' | 'large'>,
+  },
+  /**
+   * 原 n-button 属性
    */
   props: {
-    type: Object as PropType<Omit<ButtonProps, 'type' | 'onClick'>>,
+    type: Object as PropType<Omit<ButtonProps, 'type' | 'size' | 'onClick'>>,
   },
   style: {
     type: Object as PropType<CSSProperties>,

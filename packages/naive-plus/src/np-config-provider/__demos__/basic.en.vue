@@ -6,9 +6,7 @@ import { NpConfigProvider } from '../index'
 const componentOptions: NpComponentOptions = {
   Button: {
     type: 'primary',
-    props: {
-      size: 'small',
-    },
+    size: 'small',
   },
   Cell: {
     hover: true,
@@ -23,9 +21,7 @@ const componentOptions: NpComponentOptions = {
       <span>config-provider sets primary + small</span>
       <div style="display: flex; gap: 8px">
         <np-button>Default</np-button>
-        <np-button type="error" :props="{ size: 'medium' }">
-          Set props
-        </np-button>
+        <np-button type="error" size="medium">Set size</np-button>
       </div>
       <span>config-provider sets hover + arrow = true</span>
       <np-cell label="Cell defaults to hover + arrow" value="Default" />

@@ -22,6 +22,10 @@ permalink: /components/np-button/
 
 <demo src="../__demos__/type.vue"></demo>
 
+## 按钮形态
+
+可通过 `props` 透传 naive-ui 的按钮形态：`text`、`dashed`、`ghost`、`tertiary`、`quaternary`。
+
 ## 属性
 
 ### Props
@@ -32,6 +36,7 @@ permalink: /components/np-button/
 | loading-delay | 加载延迟 | number | 250 |
 | click | 点击函数 | `() => Promise<void>` | - |
 | type | 主题风格 | `default/primary/warning/success/info/error` | default |
+| size | 尺寸（不再支持 `props.size`） | `tiny/small/medium/large` | medium |
 | props | 其他按钮属性 | object -> [Button Props](https://www.naiveui.com/zh-CN/light/components/button#Button-Props) | |
 
 ### Events
@@ -60,7 +65,7 @@ import type { NpButtonProps } from 'naive-plus'
 
 ```vue
 <np-config-provider
-  :component-options="{ Button: { type: 'primary', props: { size: 'small' } } }"
+  :component-options="{ Button: { type: 'primary', size: 'small' } }"
 >
   <np-button>按钮</np-button>
 </np-config-provider>

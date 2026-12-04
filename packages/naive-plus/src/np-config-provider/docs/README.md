@@ -57,8 +57,8 @@ permalink: /components/np-config-provider/
 | style | 底部内容容器样式 | `CSSProperties` |
 | align | 底部内容对齐方式，`right` 时校验反馈同步靠右 | `'left' \| 'right'` |
 | submitErrorFeedback | 提交异常时是否将错误信息展示在底部校验反馈中 | `boolean` |
-| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, props? }` |
-| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, props? }` |
+| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` |
+| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` |
 
 ### NpTableConfigProps
 

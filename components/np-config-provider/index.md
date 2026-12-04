@@ -20,9 +20,7 @@ import { NpConfigProvider } from '../index'
 const componentOptions: NpComponentOptions = {
   Button: {
     type: 'primary',
-    props: {
-      size: 'small',
-    },
+    size: 'small',
   },
   Cell: {
     hover: true,
@@ -37,7 +35,7 @@ const componentOptions: NpComponentOptions = {
       <span>config-provider 改为 primary + small</span>
       <div style="display: flex; gap: 8px">
         <np-button>默认</np-button>
-        <np-button type="error" :props="{ size: 'medium' }">设置prop</np-button>
+        <np-button type="error" size="medium">设置size</np-button>
       </div>
       <span>config-provider 改为 hover + arrow = true</span>
       <np-cell label="单元格默认 hover + 箭头" value="默认值" />
@@ -95,8 +93,8 @@ const componentOptions: NpComponentOptions = {
 | style | 底部内容容器样式 | `CSSProperties` |
 | align | 底部内容对齐方式，`right` 时校验反馈同步靠右 | `'left' \| 'right'` |
 | submitErrorFeedback | 提交异常时是否将错误信息展示在底部校验反馈中 | `boolean` |
-| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, props? }` |
-| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, props? }` |
+| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` |
+| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` |
 
 ### NpTableConfigProps
 

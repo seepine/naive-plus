@@ -89,8 +89,8 @@ const option: FormOption = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| submitBtn | 提交按钮是否显示 | boolean | true |
-| resetBtn | 重置按钮是否显示 | boolean | true |
+| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
+| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
 | submitErrorFeedback | 提交（onSubmit）异常时，是否将错误信息展示在底部表单项的校验反馈中 | boolean | true |
 | align | 底部内容对齐方式，`right` 时靠右对齐且校验反馈同步靠右 | `'left' \| 'right'` | `'left'` |
 | prefixRender | 前缀渲染函数 | `(data)=>VNode` | - |

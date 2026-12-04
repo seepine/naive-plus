@@ -168,6 +168,10 @@ const handleClick = async (e: MouseEvent, delay = 2000) => {
 </style>
 ```
 
+## 按钮形态
+
+可通过 `props` 透传 naive-ui 的按钮形态：`text`、`dashed`、`ghost`、`tertiary`、`quaternary`。
+
 ## 属性
 
 ### Props
@@ -178,6 +182,7 @@ const handleClick = async (e: MouseEvent, delay = 2000) => {
 | loading-delay | 加载延迟 | number | 250 |
 | click | 点击函数 | `() => Promise<void>` | - |
 | type | 主题风格 | `default/primary/warning/success/info/error` | default |
+| size | 尺寸（不再支持 `props.size`） | `tiny/small/medium/large` | medium |
 | props | 其他按钮属性 | object -> [Button Props](https://www.naiveui.com/zh-CN/light/components/button#Button-Props) | |
 
 ### Events
@@ -206,7 +211,7 @@ import type { NpButtonProps } from 'naive-plus'
 
 ```vue
 <np-config-provider
-  :component-options="{ Button: { type: 'primary', props: { size: 'small' } } }"
+  :component-options="{ Button: { type: 'primary', size: 'small' } }"
 >
   <np-button>按钮</np-button>
 </np-config-provider>
@@ -718,9 +723,7 @@ import { NpConfigProvider } from '../index'
 const componentOptions: NpComponentOptions = {
   Button: {
     type: 'primary',
-    props: {
-      size: 'small',
-    },
+    size: 'small',
   },
   Cell: {
     hover: true,
@@ -735,7 +738,7 @@ const componentOptions: NpComponentOptions = {
       <span>config-provider 改为 primary + small</span>
       <div style="display: flex; gap: 8px">
         <np-button>默认</np-button>
-        <np-button type="error" :props="{ size: 'medium' }">设置prop</np-button>
+        <np-button type="error" size="medium">设置size</np-button>
       </div>
       <span>config-provider 改为 hover + arrow = true</span>
       <np-cell label="单元格默认 hover + 箭头" value="默认值" />
@@ -793,8 +796,8 @@ const componentOptions: NpComponentOptions = {
 | style | 底部内容容器样式 | `CSSProperties` |
 | align | 底部内容对齐方式，`right` 时校验反馈同步靠右 | `'left' \| 'right'` |
 | submitErrorFeedback | 提交异常时是否将错误信息展示在底部校验反馈中 | `boolean` |
-| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, props? }` |
-| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, props? }` |
+| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` |
+| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` |
 
 ### NpTableConfigProps
 
@@ -2265,8 +2268,8 @@ const option: FormOption = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| submitBtn | 提交按钮是否显示 | boolean | true |
-| resetBtn | 重置按钮是否显示 | boolean | true |
+| submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
+| resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
 | submitErrorFeedback | 提交（onSubmit）异常时，是否将错误信息展示在底部表单项的校验反馈中 | boolean | true |
 | align | 底部内容对齐方式，`right` 时靠右对齐且校验反馈同步靠右 | `'left' \| 'right'` | `'left'` |
 | prefixRender | 前缀渲染函数 | `(data)=>VNode` | - |

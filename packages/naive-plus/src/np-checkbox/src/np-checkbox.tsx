@@ -64,7 +64,7 @@ export default defineComponent({
     )
 
     return () => (
-      <div class={bemClass.value} style={{ minHeight: '25.6px' }}>
+      <div class={bemClass.value}>
         <NCheckboxGroup
           {...merged.value.props}
           value={data.value}

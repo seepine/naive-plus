@@ -1,5 +1,11 @@
 # naive-plus
 
+## 0.1.0-beta.29
+
+### Patch Changes
+
+- [#47](https://github.com/seepine/naive-plus/pull/47) [`1050856`](https://github.com/seepine/naive-plus/commit/1050856f63a11195357a2a47d8cdb3b35f771d8a) Thanks [@seepine](https://github.com/seepine)! - style(np-checkbox): remove hardcoded min-height inline style
+
 ## 0.1.0-beta.28
 
 ### Minor Changes

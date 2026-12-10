@@ -1,5 +1,11 @@
 # naive-plus
 
+## 0.1.0-beta.31
+
+### Minor Changes
+
+- [#51](https://github.com/seepine/naive-plus/pull/51) [`e258f0c`](https://github.com/seepine/naive-plus/commit/e258f0c64ad5de9de9060ef4787715b289adeb8f) Thanks [@seepine](https://github.com/seepine)! - feat(np-form): return result objects from validate, submit and validateFields
+
 ## 0.1.0-beta.30
 
 ### Minor Changes

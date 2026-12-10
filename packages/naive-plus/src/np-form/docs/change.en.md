@@ -15,4 +15,4 @@ Listen to value changes through `onChange`.
 
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
-| onChange | Change event. The form value can be modified via `ctx.data` | `(val:T, ctx: { data:FormData, ... })=>void` | - |
+| onChange | Change event. The form value can be replaced via `ctx.setData` | `(val:T, ctx: FormCtx<FormData>)=>void` | - |

@@ -44,8 +44,8 @@ import type { FormOption } from 'naive-plus'
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
 | columns | Form fields | Array<[FormColumn](#formcolumn)> | - |
-| onSubmit | Submit event | `(data)=>Promise<void>` | - |
-| onReset | Reset event | `(data)=>Promise<void>` | - |
+| onSubmit | Submit event, `ctx.setFeedback` targets the footer | `(data, ctx)=>void \| Promise<void>` | - |
+| onReset | Reset event, `ctx.setFeedback` targets the footer | `(data, ctx)=>void \| Promise<void>` | - |
 | props | Form props | object | - |
 | grid | Grid layout config, see [Grid Layout](/en/form/grid/) | object | - |
 
@@ -53,11 +53,11 @@ import type { FormOption } from 'naive-plus'
 
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
-| label | Field label | string / VNode | - |
+| label | Field label | string / `(data, ctx)=>VNode` | - |
 | key | Form field name | string | - |
-| type | Form field type | string / `(data)=>VNode` | - |
+| type | Form field type | string / `(data, ctx)=>VNode` | - |
 | defaultValue | Default value | any | - |
-| options | Dictionary options, e.g. checkbox, select, etc. | `Array<any>` / `()=>Promise<Array<any>>` | - |
+| options | Dictionary options, e.g. checkbox, select, etc. | `Array<any>` / `(data, ctx)=>Array<any> \| Promise<Array<any>>` | - |
 | props | Component props, passed through to the actual component | object | - |
 | formItemProps | Form item props, passed through to `n-form-item-gi`; supports `span` / `offset` | object | - |
 

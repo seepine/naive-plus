@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
 import { NDynamicTags, NFormItemGi, NGrid, NSelect } from 'naive-ui'
 import { NpForm } from '../index'
-import type { FormOption } from '../src/interface'
+import type { FormCtx, FormOption } from '../src/interface'
 
 describe('NpForm', () => {
   test('render', async () => {
@@ -91,6 +91,361 @@ describe('NpForm', () => {
     await nextTick()
 
     expect(wrapper.find('.n-form-item-feedback').text()).toContain('提交失败啦')
+  })
+
+  test('footer render receives form ctx', async () => {
+    let prefixData: Record<string, any> | undefined
+    let prefixCtx: FormCtx | undefined
+    let suffixData: Record<string, any> | undefined
+    let suffixCtx: FormCtx | undefined
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      footer: {
+        prefixRender: (data, ctx) => {
+          prefixData = data
+          prefixCtx = ctx
+          return h('span', { class: 'prefix' }, 'prefix')
+        },
+        suffixRender: (data, ctx) => {
+          suffixData = data
+          suffixCtx = ctx
+          return h('span', { class: 'suffix' }, 'suffix')
+        },
+      },
+    }
+    mount(NpForm, { props: { option } })
+    await nextTick()
+
+    expect(prefixData).toEqual({})
+    expect(prefixData).toBe(suffixData)
+    expect(typeof prefixCtx!.setData).toBe('function')
+    expect(typeof prefixCtx!.submit).toBe('function')
+    expect(typeof prefixCtx!.validateFields).toBe('function')
+    expect(typeof prefixCtx!.setFeedback).toBe('function')
+    expect(typeof prefixCtx!.setFeedbackFields).toBe('function')
+    // 同一个表单内 ctx 应保持稳定，便于在渲染函数中直接使用
+    expect(suffixCtx).toBe(prefixCtx)
+  })
+
+  test('form ctx can update data, submit and feedback', async () => {
+    let ctx: FormCtx
+    const onSubmit = vi.fn()
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        { label: '姓名', key: 'fullName' },
+        { label: '电话', key: 'tel' },
+      ],
+      onSubmit,
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    // setData 会完全覆盖当前数据，且 ctx.data 始终为最新数据
+    ctx!.setData({ fullName: '张三', tel: '123' })
+    await nextTick()
+    expect(ctx!.data).toEqual({ fullName: '张三', tel: '123' })
+    ctx!.setData({ fullName: '李四' })
+    await nextTick()
+    expect(ctx!.data).toEqual({ fullName: '李四' })
+    expect(
+      (wrapper.findAll('input')[0].element as HTMLInputElement).value
+    ).toBe('李四')
+
+    // 设置指定字段的反馈
+    ctx!.setFeedbackFields(['tel'], '电话格式有误', 'warning')
+    await nextTick()
+    const telFeedback = wrapper
+      .findAll('.n-form-item')[1]
+      .find('.n-form-item-feedback')
+    expect(telFeedback.text()).toContain('电话格式有误')
+    expect(telFeedback.classes()).toContain('n-form-item-feedback--warning')
+
+    // 设置底部反馈
+    ctx!.setFeedback('底部提示', 'success')
+    await nextTick()
+    const items = wrapper.findAll('.n-form-item')
+    const footerFeedback = items[items.length - 1].find('.n-form-item-feedback')
+    expect(footerFeedback.text()).toContain('底部提示')
+    expect(footerFeedback.classes()).toContain('n-form-item-feedback--success')
+
+    // 不传 feedback 时清除反馈
+    ctx!.setFeedbackFields(['tel'])
+    ctx!.setFeedback()
+    await nextTick()
+    expect(wrapper.text()).not.toContain('电话格式有误')
+    expect(wrapper.text()).not.toContain('底部提示')
+
+    // ctx.submit 与底部提交按钮行为一致
+    ctx!.submit()
+    await flushPromises()
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('custom type receives form ctx and can set item feedback', async () => {
+    let typeCtx: FormCtx | undefined
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '自定义',
+          key: 'custom',
+          type: (_data, ctx) => {
+            typeCtx = ctx
+            return h('span', { class: 'custom-type' }, 'custom')
+          },
+        },
+      ],
+      footer: false,
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    expect(typeCtx!.data).toEqual({})
+    expect(typeof typeCtx!.submit).toBe('function')
+    expect(typeof typeCtx!.validateFields).toBe('function')
+    expect(typeof typeCtx!.setFeedbackFields).toBe('function')
+
+    // type 的 setFeedback 作用于当前表单项
+    typeCtx!.setFeedback('自定义反馈', 'warning')
+    await nextTick()
+    const feedback = wrapper.find('.n-form-item-feedback')
+    expect(feedback.text()).toContain('自定义反馈')
+    expect(feedback.classes()).toContain('n-form-item-feedback--warning')
+  })
+
+  test('custom render receives form ctx', async () => {
+    let renderCtx: FormCtx | undefined
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          render: (_data, ctx) => {
+            renderCtx = ctx
+            return h('span', { class: 'custom-render' }, 'custom')
+          },
+        },
+      ],
+      footer: false,
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    expect(renderCtx!.data).toEqual({})
+    expect(typeof renderCtx!.submit).toBe('function')
+    expect(typeof renderCtx!.validateFields).toBe('function')
+    expect(typeof renderCtx!.setFeedbackFields).toBe('function')
+
+    renderCtx!.setData({ fullName: '张三' })
+    await nextTick()
+    expect(renderCtx!.data).toEqual({ fullName: '张三' })
+    expect(wrapper.find('.custom-render').exists()).toBe(true)
+  })
+
+  test('onChange receives form ctx', async () => {
+    let changeCtx: FormCtx | undefined
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '姓名',
+          key: 'fullName',
+          onChange: (_value, ctx) => {
+            changeCtx = ctx
+          },
+        },
+      ],
+      footer: false,
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    await wrapper.find('input').setValue('张三')
+    await nextTick()
+
+    expect(changeCtx!.data).toMatchObject({ fullName: '张三' })
+    expect(typeof changeCtx!.submit).toBe('function')
+    expect(typeof changeCtx!.validateFields).toBe('function')
+    expect(typeof changeCtx!.setFeedbackFields).toBe('function')
+
+    // onChange 的 setFeedback 作用于当前表单项
+    changeCtx!.setFeedback('姓名需确认', 'warning')
+    await nextTick()
+    const feedback = wrapper.find('.n-form-item-feedback')
+    expect(feedback.text()).toContain('姓名需确认')
+    expect(feedback.classes()).toContain('n-form-item-feedback--warning')
+
+    // onChange 的 setData 同样完全覆盖
+    changeCtx!.setData({ fullName: '李四' })
+    await nextTick()
+    expect(changeCtx!.data).toEqual({ fullName: '李四' })
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe(
+      '李四'
+    )
+  })
+
+  test('RunWithCtx callbacks receive form ctx', async () => {
+    let labelCtx: FormCtx | undefined
+    let displayCtx: FormCtx | undefined
+    let ruleCtx: FormCtx | undefined
+    let optionsCtx: FormCtx | undefined
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: (_data, ctx) => {
+            labelCtx = ctx
+            return h('span', { class: 'custom-label' }, '姓名')
+          },
+          key: 'fullName',
+          display: (_data, ctx) => {
+            displayCtx = ctx
+            return true
+          },
+          rule: (_data, ctx) => {
+            ruleCtx = ctx
+            return { required: true, message: '请输入姓名' }
+          },
+          type: 'select',
+          options: (_data, ctx) => {
+            optionsCtx = ctx
+            return [{ label: '北京', value: 'beijing' }]
+          },
+        },
+      ],
+      footer: false,
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await flushPromises()
+    await nextTick()
+
+    expect(labelCtx).toBeDefined()
+    expect(displayCtx).toBeDefined()
+    expect(ruleCtx).toBeDefined()
+    expect(optionsCtx).toBeDefined()
+    expect(displayCtx!.data).toEqual({})
+    expect(typeof displayCtx!.setFeedback).toBe('function')
+    expect(typeof ruleCtx!.submit).toBe('function')
+    expect(typeof optionsCtx!.validateFields).toBe('function')
+    expect(typeof labelCtx!.setFeedbackFields).toBe('function')
+    expect(wrapper.find('.custom-label').text()).toBe('姓名')
+    expect(wrapper.findComponent(NSelect).props('options')).toEqual([
+      { label: '北京', value: 'beijing' },
+    ])
+  })
+
+  test('onSubmit and onReset receive form ctx', async () => {
+    let submitCtx: FormCtx | undefined
+    let resetCtx: FormCtx | undefined
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      onSubmit: (_data, ctx) => {
+        submitCtx = ctx
+        ctx.setFeedback('提交成功提示', 'success')
+      },
+      onReset: (_data, ctx) => {
+        resetCtx = ctx
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    const submitButton = wrapper
+      .findAll('button')
+      .find(button => button.text() === '提交')
+    await submitButton?.trigger('click')
+    await flushPromises()
+    await nextTick()
+
+    expect(submitCtx).toBeDefined()
+    expect(typeof submitCtx!.setData).toBe('function')
+    expect(typeof submitCtx!.validateFields).toBe('function')
+    expect(typeof submitCtx!.setFeedbackFields).toBe('function')
+    // onSubmit 的 setFeedback 作用于底部
+    const items = wrapper.findAll('.n-form-item')
+    const footerFeedback = items[items.length - 1].find('.n-form-item-feedback')
+    expect(footerFeedback.text()).toContain('提交成功提示')
+    expect(footerFeedback.classes()).toContain('n-form-item-feedback--success')
+
+    const resetButton = wrapper
+      .findAll('button')
+      .find(button => button.text() === '重置')
+    await resetButton?.trigger('click')
+    await flushPromises()
+
+    expect(resetCtx).toBeDefined()
+    expect(resetCtx!.data).toEqual({})
+  })
+
+  test('footer feedback survives v-model echo after data change', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    const wrapper = mount({
+      setup() {
+        const data = ref<Record<string, any>>({})
+        return () =>
+          h(NpForm, {
+            modelValue: data.value,
+            'onUpdate:modelValue': (value: Record<string, any>) => {
+              data.value = value
+            },
+            option,
+          })
+      },
+    })
+    await nextTick()
+
+    ctx!.setData({ fullName: '张三' })
+    ctx!.setFeedback('底部提示', 'warning')
+    // 等待 data-change 与 modelValue 的节流回写
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await nextTick()
+    expect(wrapper.text()).toContain('底部提示')
+  })
+
+  test('submit and reset clear item feedback', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    ctx!.setFeedbackFields(['fullName'], '姓名需确认', 'warning')
+    await nextTick()
+    expect(wrapper.text()).toContain('姓名需确认')
+
+    // 提交时清除表单项反馈
+    await ctx!.submit()
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('姓名需确认')
+
+    ctx!.setFeedbackFields(['fullName'], '姓名需确认', 'warning')
+    await nextTick()
+    expect(wrapper.text()).toContain('姓名需确认')
+
+    // 重置时清除表单项反馈
+    const resetButton = wrapper
+      .findAll('button')
+      .find(button => button.text() === '重置')
+    await resetButton?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('姓名需确认')
   })
 
   test('submit error can be disabled by submitErrorFeedback', async () => {

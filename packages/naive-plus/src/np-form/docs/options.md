@@ -14,4 +14,4 @@ permalink: /form/options/
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| options | 选项，支持 `radio/checkbox/select/cascader/autoComplete/transfer/tree` 类型 | `Array<any> / (data)=>Promise<Array<any>>` | - |
+| options | 选项，支持 `radio/checkbox/select/cascader/autoComplete/transfer/tree` 类型 | `Array<any> / (data, ctx)=>Array<any> \| Promise<Array<any>>` | - |

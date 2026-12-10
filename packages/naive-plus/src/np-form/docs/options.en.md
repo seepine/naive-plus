@@ -15,4 +15,4 @@ Specify options through `options`. See the example code for usage.
 
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
-| options | Options, supported by `radio/checkbox/select/cascader/autoComplete/transfer/tree` types | `Array<any> / (data)=>Promise<Array<any>>` | - |
+| options | Options, supported by `radio/checkbox/select/cascader/autoComplete/transfer/tree` types | `Array<any> / (data, ctx)=>Array<any> \| Promise<Array<any>>` | - |

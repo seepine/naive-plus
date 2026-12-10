@@ -15,4 +15,4 @@ Specify validation rules through `rule`.
 
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
-| rule | Validation rules | `FormItemRule / FormItemRule[]` | - |
+| rule | Validation rules | `FormItemRule / FormItemRule[] / (data, ctx)=>FormItemRule \| FormItemRule[] \| Promise<FormItemRule \| FormItemRule[]>` | - |

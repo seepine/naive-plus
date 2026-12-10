@@ -23,5 +23,7 @@ Use `render` to fully customize the render, e.g. for a grouped form.
 
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
-| type | Type function, only renders the input area | `(data: AnyObject)=>VNode` | - |
-| render | Render function, renders the entire form-item | `(data: AnyObject)=>VNode` | - |
+| type | Type function, only renders the input area | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
+| render | Render function, renders the entire form-item | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
+
+The second argument `FormCtx` can be used to operate the form: `setFeedback` in `type` targets the current form item. A `render` column has no form item of its own, so use `setData` / `submit` / `validateFields` / `setFeedbackFields`. See [Footer - Render Context](/en/form/footer/#render-context) for details.

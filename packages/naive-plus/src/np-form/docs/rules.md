@@ -14,4 +14,4 @@ permalink: /form/rules/
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| rule | 校验规则 | `FormItemRule / FormItemRule[]` | - |
+| rule | 校验规则 | `FormItemRule / FormItemRule[] / (data, ctx)=>FormItemRule \| FormItemRule[] \| Promise<FormItemRule \| FormItemRule[]>` | - |

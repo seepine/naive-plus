@@ -9,6 +9,23 @@ Customize the footer through the `footer` prop.
 
 <demo src="../__demos__/footer.en.vue"></demo>
 
+## Render Context
+
+The second argument of `prefixRender` / `suffixRender` is the form context `FormCtx`, which can be used to operate the form from custom content.
+
+<demo src="../__demos__/footer-ctx.en.vue"></demo>
+
+| Prop / Method | Description | Type |
+| ---- | ---- | ---- |
+| data | Current form data (readonly), always up to date | `FormData` |
+| setData | Set form data, fully replaces the current data | `(newData: FormData) => void` |
+| submit | Submit the form; validates first and then runs `onSubmit` | `() => Promise<void>` |
+| validateFields | Validate the given fields, supports `__` prefix matching | `(fields: string \| string[]) => Promise<void>` |
+| setFeedback | Set the footer's own validation feedback; pass `undefined` to clear it | `(feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+| setFeedbackFields | Set the validation feedback of the given fields across form items; pass `undefined` to clear it | `(fields: string[], feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+
+`submit` / `reset` clear the custom validation feedback of the footer and all form items.
+
 ## Align Right
 
 Set `align="right"` to align the footer content to the end. The validation feedback is aligned to the end as well.
@@ -31,8 +48,8 @@ Set `align="right"` to align the footer content to the end. The validation feedb
 | resetBtn | Reset button config, `false` to hide it | `false \| { text?, size?, props? }` | shown |
 | submitErrorFeedback | Whether to show the submit (`onSubmit`) error message as the feedback of the footer form item | boolean | true |
 | align | Footer content alignment; `right` aligns to the end and moves the validation feedback to the end as well | `'left' \| 'right'` | `'left'` |
-| prefixRender | Prefix render function | `(data)=>VNode` | - |
-| suffixRender | Suffix render function | `(data)=>VNode` | - |
+| prefixRender | Prefix render function; `ctx` can operate the form | `(data, ctx)=>VNode` | - |
+| suffixRender | Suffix render function; `ctx` can operate the form | `(data, ctx)=>VNode` | - |
 
 ## Global Defaults
 

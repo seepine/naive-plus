@@ -37,6 +37,15 @@ export type Run<T, R> =
   | ((form: T) => R)
   | ((form: T) => Promise<R>)
 
+/**
+ * 可执行对象，支持值、Promise 或带上下文的函数
+ */
+export type RunWithCtx<D, C, R> =
+  | R
+  | Promise<R>
+  | ((data: D, ctx: C) => R)
+  | ((data: D, ctx: C) => Promise<R>)
+
 export type Btn<T = AnyObject> = {
   /**
    * 按钮是否显示

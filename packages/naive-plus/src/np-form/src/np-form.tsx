@@ -6,14 +6,12 @@ import {
   reactive,
   ref,
   watch,
-  type StyleValue,
 } from 'vue'
 import { useCreate } from '../../_hooks/create'
-import { useConfigOptions, useLocale } from '../../_hooks/config'
+import { useConfigOptions } from '../../_hooks/config'
 import { npFormProps } from './props'
 import {
   NForm,
-  NFormItemGi,
   NGi,
   NGrid,
   NSpin,
@@ -21,8 +19,12 @@ import {
   type FormInst,
 } from 'naive-ui'
 import NpFormItem from './np-form-item'
+import NpFormFooter, { type FormFooterInst } from './np-form-footer'
+import { createFormCtx } from './default-injection'
 import type {
   FormColumn,
+  FormEventMap,
+  FormFeedbackStatus,
   FormInjection,
   FormOption,
   NpFormColumnConfigProps,
@@ -30,9 +32,8 @@ import type {
 } from './interface'
 import { getGridItemProps } from './grid'
 import { cloneDeep, isEqual, omit, throttle } from 'lodash-es'
-import NpButton from '../../np-button'
 import type { AnyObject } from '../../types'
-import { isFunction, runAsync } from '../../utils'
+import { runAsync } from '../../utils'
 import EventBus from '../../utils/event-bus'
 
 const { name, bemClass } = useCreate('np-form')
@@ -137,8 +138,6 @@ export default defineComponent({
     const injectKey = Symbol('np-form-inject-key')
     /** np-config-provider 中的 Form 默认配置 */
     const config = useConfigOptions('Form')
-    /** np-config-provider 注入的文案 */
-    const locale = useLocale()
     /**
      * 合并全局默认配置后的表单配置，`option` 中的同名配置优先级更高
      */
@@ -158,11 +157,33 @@ export default defineComponent({
     })
     const data = ref<AnyObject>({})
     const backData = ref<AnyObject>({})
-    const event = new EventBus<{
-      'data-change': AnyObject
-    }>()
+    const event = new EventBus<FormEventMap>()
     const vm = getCurrentInstance()
     const formRef = ref<FormInst>()
+    const footerRef = ref<FormFooterInst>()
+
+    /** 校验指定字段，支持 `__` 前缀匹配规则 key */
+    const validateFields = async (fields: string | string[]) => {
+      const fieldsArr = typeof fields === 'string' ? [fields] : fields
+      await formRef.value?.validate(
+        () => {},
+        rule => {
+          if (!rule.key) {
+            return false
+          }
+          // 直接等于
+          if (fieldsArr.includes(rule.key)) {
+            return true
+          }
+          // 包含前缀
+          const findIdx = fieldsArr.findIndex(
+            field => rule.key?.startsWith(`${field}__`)
+          )
+          return findIdx >= 0
+        }
+      )
+    }
+
     const formExpose = (v: any) => {
       if (!v || formRef.value !== undefined) {
         return
@@ -176,47 +197,18 @@ export default defineComponent({
           {
             submit,
             reset,
-            validateFields: async (fields: string | string[]) => {
-              const fieldsArr = typeof fields === 'string' ? [fields] : fields
-              await formRef.value?.validate(
-                () => {},
-                rule => {
-                  if (!rule.key) {
-                    return false
-                  }
-                  // 直接等于
-                  if (fieldsArr.includes(rule.key)) {
-                    return true
-                  }
-                  // 包含前缀
-                  const findIdx = fieldsArr.findIndex(
-                    field => rule.key?.startsWith(`${field}__`)
-                  )
-                  return findIdx >= 0
-                }
-              )
-            },
+            validateFields,
           }
         )
       }
     }
 
     const loading = ref(false)
-    /** 底部按钮所在表单项的校验反馈（提交异常时展示） */
-    const footerFeedback = ref<string>()
-    const footerValidationStatus = ref<'error' | 'success' | 'warning'>()
     const submitErrorFeedbackEnabled = computed(
       () =>
         mergedOption.value.footer !== false &&
         mergedOption.value.footer?.submitErrorFeedback !== false
     )
-
-    const clearFooterFeedback = () => {
-      if (footerFeedback.value !== undefined) {
-        footerFeedback.value = undefined
-        footerValidationStatus.value = undefined
-      }
-    }
 
     watch(
       data,
@@ -262,8 +254,9 @@ export default defineComponent({
       throttle(val => {
         if (!isEqual(data.value, val)) {
           initDefaultValue(val)
+          // 外部数据变化时清除校验反馈
+          clearFeedback()
         }
-        clearFooterFeedback()
       }, 100),
       { deep: true, immediate: false }
     )
@@ -273,7 +266,7 @@ export default defineComponent({
         return
       }
       loading.value = true
-      clearFooterFeedback()
+      clearFeedback()
       try {
         await formRef.value?.validate()
       } catch {
@@ -281,14 +274,13 @@ export default defineComponent({
         return
       }
       try {
-        await runAsync(props.option.onSubmit, data.value)
+        await runAsync(props.option.onSubmit, data.value, actionCtx)
       } catch (e) {
         // 提交异常时，将错误信息展示在底部按钮所在表单项上
         if (submitErrorFeedbackEnabled.value) {
           const message = getSubmitErrorMessage(e)
           if (message !== undefined) {
-            footerFeedback.value = message
-            footerValidationStatus.value = 'error'
+            setFooterFeedback(message, 'error')
           }
         }
       } finally {
@@ -297,20 +289,59 @@ export default defineComponent({
     }
 
     const reset = async () => {
-      clearFooterFeedback()
+      clearFeedback()
       formRef.value?.restoreValidation()
       data.value = cloneDeep(backData.value)
-      await runAsync(props.option.onReset, data.value)
+      await runAsync(props.option.onReset, data.value, actionCtx)
     }
 
-    provide<FormInjection>(injectKey, {
+    /** 设置表单数据，完全覆盖 */
+    const setData = (newData: AnyObject) => {
+      data.value = newData
+    }
+
+    /** 设置指定字段的校验反馈 */
+    const setFeedbackFields = (
+      fields: string[],
+      feedback?: string,
+      status: FormFeedbackStatus = 'error'
+    ) => {
+      event.emit('set-feedback', { fields, feedback, status })
+    }
+
+    /** 设置底部（footer）的校验反馈，footer 未渲染时忽略 */
+    const setFooterFeedback = (
+      feedback?: string,
+      status: FormFeedbackStatus = 'error'
+    ) => {
+      footerRef.value?.setFeedback(feedback, status)
+    }
+
+    /** 清除所有校验反馈（底部与各表单项） */
+    const clearFeedback = () => event.emit('clear-feedback')
+
+    const injection: FormInjection = {
       data,
       // 注入合并后的配置，使 np-form-item 能读取到全局默认值（如 enterSubmitMode / grid）
       props: reactive({ option: mergedOption }),
       injectKey,
       event,
       submit,
-    })
+      reset,
+      setData,
+      validateFields,
+      setFeedbackFields,
+    }
+    provide<FormInjection>(injectKey, injection)
+
+    /**
+     * 表单上下文，供 render 列使用
+     * - render 列没有自身的 n-form-item，因此 setFeedback 为空实现
+     */
+    const formCtx = createFormCtx(injection)
+
+    /** 表单上下文，供 onSubmit / onReset 使用，setFeedback 作用于底部 */
+    const actionCtx = createFormCtx(injection, setFooterFeedback)
 
     /**
      * 最后一个实际渲染的表单项索引（跳过 render 列与 display 为 false 的列）
@@ -331,77 +362,13 @@ export default defineComponent({
       if (mergedOption.value.footer === false) {
         return undefined
       }
-
-      const {
-        prefixRender,
-        suffixRender,
-        submitBtn = {},
-        resetBtn = {},
-        style = {},
-        align = 'left',
-        formItemProps,
-      } = mergedOption.value.footer || {}
-
-      /** 按钮文案：footer 自身配置 > 语言包 */
-      const footerText = locale.value.Form.footer
-
-      const isAlignRight = align === 'right'
-
-      const defaultStyle: StyleValue = {
-        width: '100%',
-        display: 'flex',
-        flexDirection: isAlignRight ? 'row-reverse' : 'row',
-        justifyContent: isAlignRight ? 'end' : 'start',
-        alignItems: 'center',
-        gap: '16px',
-        ...style,
-      }
-
-      /** 右对齐时校验反馈信息同步靠右 */
-      const feedbackStyle = isAlignRight
-        ? {
-            textAlign: 'end' as const,
-            ...(typeof formItemProps?.feedbackStyle === 'object'
-              ? formItemProps.feedbackStyle
-              : undefined),
-          }
-        : formItemProps?.feedbackStyle
-
+      const { formItemProps } = mergedOption.value.footer || {}
       return (
-        <NFormItemGi
-          label=" "
-          show-label={mergedOption.value.props?.labelPlacement === 'left'}
-          {...formItemProps}
+        <NpFormFooter
+          ref={footerRef}
+          injectKey={injectKey}
           {...getGridItemProps(mergedOption.value, formItemProps)}
-          feedbackStyle={feedbackStyle}
-          feedback={footerFeedback.value}
-          validationStatus={footerValidationStatus.value}
-        >
-          <div class={`${bemClass.value}__footer`} style={defaultStyle}>
-            {isFunction(prefixRender) ? prefixRender(data.value) : undefined}
-            {submitBtn ? (
-              <NpButton
-                type="primary"
-                click={submit}
-                loadingDelay={250}
-                size={submitBtn.size}
-                props={submitBtn.props}
-              >
-                {submitBtn.text || footerText.submitBtnText}
-              </NpButton>
-            ) : undefined}
-            {resetBtn ? (
-              <NpButton
-                size={resetBtn.size}
-                props={resetBtn.props}
-                click={reset}
-              >
-                {resetBtn.text || footerText.resetBtnText}
-              </NpButton>
-            ) : undefined}
-            {isFunction(suffixRender) ? suffixRender(data.value) : undefined}
-          </div>
-        </NFormItemGi>
+        />
       )
     }
 
@@ -414,7 +381,9 @@ export default defineComponent({
         )
         if (typeof column.render === 'function') {
           // n-grid 仅渲染栅格子项，自定义渲染内容需包裹 n-gi
-          return <NGi {...gridItemProps}>{column.render(data.value)}</NGi>
+          return (
+            <NGi {...gridItemProps}>{column.render(data.value, formCtx)}</NGi>
+          )
         }
         return (
           <NpFormItem

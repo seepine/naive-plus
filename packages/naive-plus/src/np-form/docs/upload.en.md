@@ -5,7 +5,7 @@ lang: en-US
 
 # np-form File Upload
 
-By setting `type: 'upload'`, the file upload component can be used in the form, which is internally built on `np-upload`.
+Set `type: 'upload'` to use the file upload component in the form.
 
 The `v-model` value is of type `string[]`, where each item is a JSON string of `{name, url, type}` by default. When `listType` is `image-card` and `urlOnly` is `true`, each item only stores the file's `url` string.
 

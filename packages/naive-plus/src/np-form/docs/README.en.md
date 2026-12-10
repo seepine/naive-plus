@@ -27,16 +27,22 @@ After getting the form instance via `ref`, you can imperatively call the followi
 
 | Method | Description | Type |
 | ---- | ---- | ---- |
-| submit | Submit the form manually | `() => Promise<void>` |
+| submit | Submit the form manually; resolves the submit result | `() => Promise<FormValidateResult>` |
 | reset | Reset the form and trigger `onReset` | `() => Promise<void>` |
-| validateFields | Validate the given fields, supports `__` prefix matching | `(fields: string \| string[]) => Promise<void>` |
+| validateFields | Validate the given fields; resolves the validation result | `(fields: string \| string[]) => Promise<FormValidateResult>` |
 
 ## Types
 
 The component exports the following type definitions:
 
 ```ts
-import type { FormOption } from 'naive-plus'
+import type {
+  FormOption,
+  FormColumn,
+  FormCtx,
+  FormValidateResult,
+  FormFieldKey,
+} from 'naive-plus'
 ```
 
 ### FormOption
@@ -59,7 +65,24 @@ import type { FormOption } from 'naive-plus'
 | defaultValue | Default value | any | - |
 | options | Dictionary options, e.g. checkbox, select, etc. | `Array<any>` / `(data, ctx)=>Array<any> \| Promise<Array<any>>` | - |
 | props | Component props, passed through to the actual component | object | - |
-| formItemProps | Form item props, passed through to `n-form-item-gi`; supports `span` / `offset` | object | - |
+| formItemProps | Form item props; supports `span` / `offset` and more | object | - |
+
+### FormCtx
+
+| Prop / Method | Description | Type |
+| ---- | ---- | ---- |
+| data | Current form data (readonly), always up to date | `FormData` |
+| setData | Set form data, fully replaces the current data | `(newData: FormData) => void` |
+| validate | Validate the whole form; returns `errors` when validation fails | `() => Promise<FormValidateResult>` |
+| submit | Submit the form; validates first and then runs `onSubmit`; resolves the submit result | `() => Promise<FormValidateResult>` |
+| validateFields | Validate the given fields; resolves the validation result | `(fields: FormFieldKey<FormData> \| FormFieldKey<FormData>[]) => Promise<FormValidateResult>` |
+| restoreValidation | Clear the validation state and feedback of the whole form | `() => void` |
+| setFeedback | Set the validation feedback of the current form item; pass `undefined` to clear it | `(feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+| setFeedbackFields | Set the validation feedback of the given fields across form items; pass `undefined` to clear it | `(fields: FormFieldKey<FormData> \| FormFieldKey<FormData>[], feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+
+`FormFieldKey` is a form field name.
+
+None of `submit`, `validate` and `validateFields` rejects; all resolve `{ success: true }` or `{ success: false, errors }`. `validate` returns `errors` when validation fails; `validateFields` only validates the given fields; `submit` returns the same result and resolves `errors: []` when `onSubmit` throws (the error message is shown in the footer by default). `setFeedback` targets the current form item; use `setFeedbackFields` for field feedback in a `render` column; in `onSubmit` / `onReset` and footer render functions it targets the footer.
 
 ## Global Defaults
 

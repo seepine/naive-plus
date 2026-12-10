@@ -25,8 +25,10 @@ import type {
   FormColumn,
   FormEventMap,
   FormFeedbackStatus,
+  FormFieldKey,
   FormInjection,
   FormOption,
+  FormValidateResult,
   NpFormColumnConfigProps,
   NpFormFooterConfigProps,
 } from './interface'
@@ -162,12 +164,35 @@ export default defineComponent({
     const formRef = ref<FormInst>()
     const footerRef = ref<FormFooterInst>()
 
-    /** 校验指定字段，支持 `__` 前缀匹配规则 key */
-    const validateFields = async (fields: string | string[]) => {
-      const fieldsArr = typeof fields === 'string' ? [fields] : fields
-      await formRef.value?.validate(
-        () => {},
-        rule => {
+    /**
+     * 校验整个表单
+     * @returns 校验通过时 `success` 为 `true`，否则返回 `errors`；表单未挂载时返回失败
+     */
+    const validate = async (): Promise<FormValidateResult> => {
+      if (!formRef.value) {
+        return { success: false, errors: [] }
+      }
+      try {
+        await formRef.value.validate()
+        return { success: true }
+      } catch (e) {
+        return { success: false, errors: Array.isArray(e) ? e : [] }
+      }
+    }
+
+    /**
+     * 校验指定字段，支持 `__` 前缀匹配规则 key
+     * @returns 校验通过时 `success` 为 `true`，否则返回 `errors`；表单未挂载时返回失败
+     */
+    const validateFields = async (
+      fields: FormFieldKey | FormFieldKey[]
+    ): Promise<FormValidateResult> => {
+      if (!formRef.value) {
+        return { success: false, errors: [] }
+      }
+      const fieldsArr = (Array.isArray(fields) ? fields : [fields]).map(String)
+      try {
+        await formRef.value.validate(undefined, rule => {
           if (!rule.key) {
             return false
           }
@@ -180,9 +205,15 @@ export default defineComponent({
             field => rule.key?.startsWith(`${field}__`)
           )
           return findIdx >= 0
-        }
-      )
+        })
+        return { success: true }
+      } catch (e) {
+        return { success: false, errors: Array.isArray(e) ? e : [] }
+      }
     }
+
+    /** 清除整个表单的校验状态与反馈 */
+    const restoreValidation = () => formRef.value?.restoreValidation()
 
     const formExpose = (v: any) => {
       if (!v || formRef.value !== undefined) {
@@ -261,20 +292,25 @@ export default defineComponent({
       { deep: true, immediate: false }
     )
 
-    const submit = async () => {
+    /**
+     * 提交表单
+     * @returns 校验通过且 `onSubmit` 未抛错时 `success` 为 `true`
+     */
+    const submit = async (): Promise<FormValidateResult> => {
       if (loading.value) {
-        return
+        // 提交进行中，忽略重复提交
+        return { success: false, errors: [] }
       }
       loading.value = true
       clearFeedback()
-      try {
-        await formRef.value?.validate()
-      } catch {
+      const result = await validate()
+      if (!result.success) {
         loading.value = false
-        return
+        return result
       }
       try {
         await runAsync(props.option.onSubmit, data.value, actionCtx)
+        return { success: true }
       } catch (e) {
         // 提交异常时，将错误信息展示在底部按钮所在表单项上
         if (submitErrorFeedbackEnabled.value) {
@@ -283,6 +319,7 @@ export default defineComponent({
             setFooterFeedback(message, 'error')
           }
         }
+        return { success: false, errors: [] }
       } finally {
         loading.value = false
       }
@@ -290,7 +327,7 @@ export default defineComponent({
 
     const reset = async () => {
       clearFeedback()
-      formRef.value?.restoreValidation()
+      restoreValidation()
       data.value = cloneDeep(backData.value)
       await runAsync(props.option.onReset, data.value, actionCtx)
     }
@@ -302,11 +339,15 @@ export default defineComponent({
 
     /** 设置指定字段的校验反馈 */
     const setFeedbackFields = (
-      fields: string[],
+      fields: FormFieldKey | FormFieldKey[],
       feedback?: string,
       status: FormFeedbackStatus = 'error'
     ) => {
-      event.emit('set-feedback', { fields, feedback, status })
+      event.emit('set-feedback', {
+        fields: (Array.isArray(fields) ? fields : [fields]).map(String),
+        feedback,
+        status,
+      })
     }
 
     /** 设置底部（footer）的校验反馈，footer 未渲染时忽略 */
@@ -329,7 +370,9 @@ export default defineComponent({
       submit,
       reset,
       setData,
+      validate,
       validateFields,
+      restoreValidation,
       setFeedbackFields,
     }
     provide<FormInjection>(injectKey, injection)

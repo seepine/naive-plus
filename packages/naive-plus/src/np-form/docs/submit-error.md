@@ -4,7 +4,7 @@ permalink: /form/submit-error/
 
 # np-form 提交异常反馈
 
-提交（`onSubmit`）抛出异常时，错误信息默认会展示在底部按钮所在的表单项中，无需额外处理；设置 `footer.submitErrorFeedback: false` 可关闭该行为。
+提交（`onSubmit`）抛出异常时，错误信息默认会展示在底部，无需额外处理；设置 `footer.submitErrorFeedback: false` 可关闭该行为。
 
 <demo src="../__demos__/submit-error.vue"></demo>
 

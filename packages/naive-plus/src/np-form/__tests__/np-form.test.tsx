@@ -3,7 +3,12 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
 import { NDynamicTags, NFormItemGi, NGrid, NSelect } from 'naive-ui'
 import { NpForm } from '../index'
-import type { FormCtx, FormOption } from '../src/interface'
+import type {
+  FormCtx,
+  FormInst,
+  FormOption,
+  FormValidateResult,
+} from '../src/interface'
 
 describe('NpForm', () => {
   test('render', async () => {
@@ -119,8 +124,10 @@ describe('NpForm', () => {
     expect(prefixData).toEqual({})
     expect(prefixData).toBe(suffixData)
     expect(typeof prefixCtx!.setData).toBe('function')
+    expect(typeof prefixCtx!.validate).toBe('function')
     expect(typeof prefixCtx!.submit).toBe('function')
     expect(typeof prefixCtx!.validateFields).toBe('function')
+    expect(typeof prefixCtx!.restoreValidation).toBe('function')
     expect(typeof prefixCtx!.setFeedback).toBe('function')
     expect(typeof prefixCtx!.setFeedbackFields).toBe('function')
     // 同一个表单内 ctx 应保持稳定，便于在渲染函数中直接使用
@@ -426,6 +433,11 @@ describe('NpForm', () => {
     const wrapper = mount(NpForm, { props: { option } })
     await nextTick()
 
+    // 支持单个字段与字段数组两种写法
+    ctx!.setFeedbackFields('fullName', '姓名需确认', 'warning')
+    await nextTick()
+    expect(wrapper.text()).toContain('姓名需确认')
+
     ctx!.setFeedbackFields(['fullName'], '姓名需确认', 'warning')
     await nextTick()
     expect(wrapper.text()).toContain('姓名需确认')
@@ -720,6 +732,205 @@ describe('NpForm', () => {
     expect(wrapper.find('.n-form-item-feedback').text()).toContain('请输入姓名')
   })
 
+  test('validate returns errors and does not submit', async () => {
+    let ctx: FormCtx
+    const onSubmit = vi.fn()
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '姓名',
+          key: 'fullName',
+          rule: { required: true, message: '请输入姓名' },
+        },
+      ],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+      onSubmit,
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await flushPromises()
+    await nextTick()
+
+    // 校验未通过时返回失败结果与错误列表
+    const result = await ctx!.validate()
+    await nextTick()
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.errors.length).toBeGreaterThan(0)
+    }
+    expect(wrapper.find('.n-form-item-feedback').text()).toContain('请输入姓名')
+
+    // 校验通过时返回成功结果，且不会执行 onSubmit
+    ctx!.setData({ fullName: '张三' })
+    await nextTick()
+    await expect(ctx!.validate()).resolves.toEqual({ success: true })
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  test('validateFields returns result and only validates given fields', async () => {
+    type FormType = {
+      fullName?: string
+      tel?: string
+    }
+    let ctx: FormCtx<FormType>
+    const option: FormOption<FormType> = {
+      columns: [
+        {
+          label: '姓名',
+          key: 'fullName',
+          rule: { required: true, message: '请输入姓名' },
+        },
+        {
+          label: '电话',
+          key: 'tel',
+          rule: { required: true, message: '请输入电话' },
+        },
+      ],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await flushPromises()
+    await nextTick()
+
+    // 仅校验 fullName，未填写时返回失败
+    const failed = await ctx!.validateFields('fullName')
+    await nextTick()
+    expect(failed.success).toBe(false)
+    if (!failed.success) {
+      expect(failed.errors.length).toBeGreaterThan(0)
+    }
+    expect(wrapper.text()).toContain('请输入姓名')
+    // 未指定的字段不参与校验
+    expect(wrapper.text()).not.toContain('请输入电话')
+
+    // 填写 fullName 后校验通过
+    ctx!.setData({ fullName: '张三' })
+    await nextTick()
+    await expect(ctx!.validateFields('fullName')).resolves.toEqual({
+      success: true,
+    })
+  })
+
+  test('submit resolves result', async () => {
+    let ctx: FormCtx
+    const onSubmit = vi.fn()
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '姓名',
+          key: 'fullName',
+          rule: { required: true, message: '请输入姓名' },
+        },
+      ],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+      onSubmit,
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await flushPromises()
+    await nextTick()
+
+    // 校验未通过时返回失败结果，且不执行 onSubmit
+    const failed = await ctx!.submit()
+    await nextTick()
+    expect(failed.success).toBe(false)
+    if (!failed.success) {
+      expect(failed.errors.length).toBeGreaterThan(0)
+    }
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(wrapper.find('.n-form-item-feedback').text()).toContain('请输入姓名')
+
+    // 校验通过时返回成功结果，并执行 onSubmit
+    ctx!.setData({ fullName: '张三' })
+    await nextTick()
+    await expect(ctx!.submit()).resolves.toEqual({ success: true })
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('submit resolves failure when onSubmit throws', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+      onSubmit: () => {
+        throw new Error('提交失败啦')
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await flushPromises()
+    await nextTick()
+
+    // onSubmit 异常不产生校验错误，错误信息通过底部反馈展示
+    await expect(ctx!.submit()).resolves.toEqual({ success: false, errors: [] })
+    await nextTick()
+    expect(wrapper.find('.n-form-item-feedback').text()).toContain('提交失败啦')
+  })
+
+  test('instance submit and validateFields resolve result', async () => {
+    const formRef = ref<FormInst>()
+    const onSubmit = vi.fn()
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '姓名',
+          key: 'fullName',
+          rule: { required: true, message: '请输入姓名' },
+        },
+      ],
+      onSubmit,
+    }
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => <NpForm ref={formRef} option={option} />
+        },
+      })
+    )
+    await flushPromises()
+    await nextTick()
+
+    // 实例方法校验未通过时返回失败结果，不会 reject
+    const submitResult = await formRef.value!.submit()
+    expect(submitResult.success).toBe(false)
+    if (!submitResult.success) {
+      expect(submitResult.errors.length).toBeGreaterThan(0)
+    }
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    const validateResult = await formRef.value!.validateFields('fullName')
+    expect(validateResult.success).toBe(false)
+    if (!validateResult.success) {
+      expect(validateResult.errors.length).toBeGreaterThan(0)
+    }
+
+    // 填写后实例方法返回成功结果
+    await wrapper.find('input').setValue('张三')
+    await nextTick()
+    await expect(formRef.value!.validateFields('fullName')).resolves.toEqual({
+      success: true,
+    })
+    await expect(formRef.value!.submit()).resolves.toEqual({ success: true })
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
   test('renders grid layout by default', async () => {
     const option: FormOption<Record<string, any>> = {
       columns: [{ label: '姓名', key: 'fullName' }],
@@ -792,5 +1003,67 @@ describe('NpForm', () => {
     await nextTick()
 
     expect(wrapper.findComponent(NGrid).props('itemResponsive')).toBe(false)
+  })
+
+  test('restoreValidation clears the validation feedback', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '姓名',
+          key: 'fullName',
+          rule: { required: true, message: '请输入姓名' },
+        },
+      ],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await flushPromises()
+
+    // 校验失败后展示反馈
+    const result = await ctx!.validate()
+    await nextTick()
+    expect(result.success).toBe(false)
+    expect(wrapper.find('.n-form-item-feedback').exists()).toBe(true)
+
+    // 清除校验状态后反馈消失
+    ctx!.restoreValidation()
+    await nextTick()
+    expect(wrapper.find('.n-form-item-feedback').exists()).toBe(false)
+  })
+
+  test('validate fails when the form is not mounted', async () => {
+    let validateResult: Promise<FormValidateResult> | undefined
+    let validateFieldsResult: Promise<FormValidateResult> | undefined
+    let captured = false
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '姓名',
+          key: 'fullName',
+          rule: { required: true, message: '请输入姓名' },
+        },
+      ],
+      footer: {
+        // 首次渲染时 NForm 尚未挂载，此时调用校验应直接返回失败
+        prefixRender: (_data, formCtx) => {
+          if (!captured) {
+            captured = true
+            validateResult = formCtx.validate()
+            validateFieldsResult = formCtx.validateFields('fullName')
+          }
+          return h('span')
+        },
+      },
+    }
+    mount(NpForm, { props: { option } })
+
+    expect(await validateResult).toEqual({ success: false, errors: [] })
+    expect(await validateFieldsResult).toEqual({ success: false, errors: [] })
   })
 })

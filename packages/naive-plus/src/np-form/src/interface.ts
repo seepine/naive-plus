@@ -38,6 +38,7 @@ import type {
   TreeSelectSlots,
   UploadProps,
   FormInst as NFormInst,
+  FormValidationError,
 } from 'naive-ui'
 import type { NpRadioProps, RadioOption, RadioValue } from '../../np-radio'
 import type {
@@ -333,6 +334,21 @@ export type FormColumn<FormData extends AnyObject = AnyObject> =
 /** 校验反馈状态 */
 export type FormFeedbackStatus = 'error' | 'success' | 'warning'
 
+/** 校验 / 提交结果 */
+export type FormValidateResult =
+  | { success: true }
+  | { success: false; errors: FormValidationError[] }
+
+/**
+ * 表单字段 key
+ * - 取 `FormData` 的字符串字段名
+ * - `FormData` 为默认的 `AnyObject` 时等价于 `string`
+ */
+export type FormFieldKey<FormData extends AnyObject = AnyObject> = Extract<
+  keyof FormData,
+  string
+>
+
 /**
  * 表单上下文，供表单项、底部等渲染函数主动操作表单
  */
@@ -341,10 +357,24 @@ export interface FormCtx<FormData extends AnyObject = AnyObject> {
   readonly data: FormData
   /** 设置表单数据，完全覆盖 */
   setData: (newData: FormData) => void
-  /** 主动提交表单，会先校验再执行 `onSubmit` */
-  submit: () => Promise<void>
-  /** 校验指定字段，支持 `__` 前缀匹配 */
-  validateFields: (fields: string | string[]) => Promise<void>
+  /**
+   * 校验整个表单
+   * - 校验未通过时 `success` 为 `false`，并返回 `errors`
+   * - 不会 reject
+   */
+  validate: () => Promise<FormValidateResult>
+  /**
+   * 主动提交表单，会先校验再执行 `onSubmit`
+   * - 校验未通过或 `onSubmit` 抛错时 `success` 为 `false`
+   * - 不会 reject
+   */
+  submit: () => Promise<FormValidateResult>
+  /** 校验指定字段，校验未通过时返回 `errors` */
+  validateFields: (
+    fields: FormFieldKey<FormData> | FormFieldKey<FormData>[]
+  ) => Promise<FormValidateResult>
+  /** 清除整个表单的校验状态与反馈 */
+  restoreValidation: () => void
   /**
    * 设置自身 `n-form-item` 的校验反馈
    * - 例如 field 封装为 `np-form-item`，footer 封装为 `np-form-footer`
@@ -353,7 +383,7 @@ export interface FormCtx<FormData extends AnyObject = AnyObject> {
   setFeedback: (feedback?: string, status?: FormFeedbackStatus) => void
   /** 设置指定字段的校验反馈，用于跨 item 设置，`feedback` 为 `undefined` 时清除反馈 */
   setFeedbackFields: (
-    fields: string[],
+    fields: FormFieldKey<FormData> | FormFieldKey<FormData>[],
     feedback?: string,
     status?: FormFeedbackStatus
   ) => void
@@ -446,9 +476,15 @@ export interface FormOption<FormData extends AnyObject = AnyObject> {
 }
 
 export interface FormInst extends NFormInst {
-  submit: () => Promise<void>
+  /**
+   * 主动提交表单
+   * @returns 校验通过且 `onSubmit` 未抛错时 `success` 为 `true`
+   */
+  submit: () => Promise<FormValidateResult>
   reset: () => Promise<void>
-  validateFields: (fields: string | string[]) => Promise<void>
+  validateFields: (
+    fields: FormFieldKey | FormFieldKey[]
+  ) => Promise<FormValidateResult>
 }
 
 /** 设置字段校验反馈的事件数据 */
@@ -476,13 +512,17 @@ export interface FormInjection<FormData extends AnyObject = AnyObject> {
   data: Ref<FormData>
   readonly event: EventBus<FormEventMap>
   readonly injectKey: symbol
-  readonly submit: () => Promise<void>
+  readonly submit: () => Promise<FormValidateResult>
   readonly reset: () => Promise<void>
   /** 设置表单数据，完全覆盖 */
   readonly setData: (newData: FormData) => void
-  readonly validateFields: (fields: string | string[]) => Promise<void>
+  readonly validate: () => Promise<FormValidateResult>
+  readonly validateFields: (
+    fields: FormFieldKey<FormData> | FormFieldKey<FormData>[]
+  ) => Promise<FormValidateResult>
+  readonly restoreValidation: () => void
   readonly setFeedbackFields: (
-    fields: string[],
+    fields: FormFieldKey<FormData> | FormFieldKey<FormData>[],
     feedback?: string,
     status?: FormFeedbackStatus
   ) => void

@@ -101,16 +101,22 @@ const option: FormOption<User> = {
 
 | 方法 | 说明 | 类型 |
 | ---- | ---- | ---- |
-| submit | 主动提交表单 | `() => Promise<void>` |
+| submit | 主动提交表单，返回提交结果 | `() => Promise<FormValidateResult>` |
 | reset | 重置表单并触发 `onReset` | `() => Promise<void>` |
-| validateFields | 校验指定字段，支持 `__` 前缀匹配 | `(fields: string \| string[]) => Promise<void>` |
+| validateFields | 校验指定字段，返回校验结果 | `(fields: string \| string[]) => Promise<FormValidateResult>` |
 
 ## 类型定义
 
 组件导出以下类型定义
 
 ```ts
-import type { FormOption } from 'naive-plus'
+import type {
+  FormOption,
+  FormColumn,
+  FormCtx,
+  FormValidateResult,
+  FormFieldKey,
+} from 'naive-plus'
 ```
 
 ### FormOption
@@ -133,7 +139,24 @@ import type { FormOption } from 'naive-plus'
 | defaultValue | 表单项默认值 | any | - |
 | options | 字典项，例如 checkbox、select 等 | `Array<any>` / `(data, ctx)=>Array<any> \| Promise<Array<any>>` | - |
 | props | 组件 Props，会透传给实际组件 | object | - |
-| formItemProps | 表单项 Props，会透传给 `n-form-item-gi`，支持 `span` / `offset` | object | - |
+| formItemProps | 表单项属性，支持 `span` / `offset` 等 | object | - |
+
+### FormCtx
+
+| 属性/方法 | 说明 | 类型 |
+| ---- | ---- | ---- |
+| data | 当前表单数据（只读），始终为最新值 | `FormData` |
+| setData | 设置表单数据，完全覆盖 | `(newData: FormData) => void` |
+| validate | 校验整个表单，校验未通过时返回 `errors` | `() => Promise<FormValidateResult>` |
+| submit | 主动提交表单，会先校验再执行 `onSubmit`，返回提交结果 | `() => Promise<FormValidateResult>` |
+| validateFields | 校验指定字段，返回校验结果 | `(fields: FormFieldKey<FormData> \| FormFieldKey<FormData>[]) => Promise<FormValidateResult>` |
+| restoreValidation | 清除整个表单的校验状态与反馈 | `() => void` |
+| setFeedback | 设置当前表单项的校验反馈，`feedback` 为 `undefined` 时清除 | `(feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+| setFeedbackFields | 设置指定字段的校验反馈，用于跨表单项设置，`feedback` 为 `undefined` 时清除 | `(fields: FormFieldKey<FormData> \| FormFieldKey<FormData>[], feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+
+`FormFieldKey` 即表单字段名。
+
+`submit`、`validate` 与 `validateFields` 均不会 reject，返回 `{ success: true }` 或 `{ success: false, errors }`：`validate` 校验未通过时返回 `errors`；`validateFields` 只校验指定字段；`submit` 校验未通过时返回同一结果，`onSubmit` 抛错时 `errors` 为空数组（错误信息默认展示在底部）。`setFeedback` 作用于当前表单项；`render` 列请使用 `setFeedbackFields` 设置字段反馈；`onSubmit` / `onReset` 与底部渲染函数中的 `setFeedback` 作用于底部。
 
 ## 全局默认值
 

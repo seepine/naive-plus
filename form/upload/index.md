@@ -3,7 +3,7 @@ url: /form/upload/index.md
 ---
 # np-form 文件上传
 
-通过设置 `type: 'upload'` 可在表单中使用文件上传组件，底层使用 `np-upload` 封装。
+通过设置 `type: 'upload'` 可在表单中使用文件上传组件。
 
 `v-model` 绑定值为 `string[]` 类型，默认每项为 `{name, url, type}` 的 JSON 字符串。当 `listType` 为 `image-card` 且 `urlOnly` 为 `true` 时，每项仅保存文件的 `url` 字符串。
 

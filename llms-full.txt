@@ -1764,16 +1764,22 @@ const option: FormOption<User> = {
 
 | 方法 | 说明 | 类型 |
 | ---- | ---- | ---- |
-| submit | 主动提交表单 | `() => Promise<void>` |
+| submit | 主动提交表单，返回提交结果 | `() => Promise<FormValidateResult>` |
 | reset | 重置表单并触发 `onReset` | `() => Promise<void>` |
-| validateFields | 校验指定字段，支持 `__` 前缀匹配 | `(fields: string \| string[]) => Promise<void>` |
+| validateFields | 校验指定字段，返回校验结果 | `(fields: string \| string[]) => Promise<FormValidateResult>` |
 
 ## 类型定义
 
 组件导出以下类型定义
 
 ```ts
-import type { FormOption } from 'naive-plus'
+import type {
+  FormOption,
+  FormColumn,
+  FormCtx,
+  FormValidateResult,
+  FormFieldKey,
+} from 'naive-plus'
 ```
 
 ### FormOption
@@ -1796,7 +1802,24 @@ import type { FormOption } from 'naive-plus'
 | defaultValue | 表单项默认值 | any | - |
 | options | 字典项，例如 checkbox、select 等 | `Array<any>` / `(data, ctx)=>Array<any> \| Promise<Array<any>>` | - |
 | props | 组件 Props，会透传给实际组件 | object | - |
-| formItemProps | 表单项 Props，会透传给 `n-form-item-gi`，支持 `span` / `offset` | object | - |
+| formItemProps | 表单项属性，支持 `span` / `offset` 等 | object | - |
+
+### FormCtx
+
+| 属性/方法 | 说明 | 类型 |
+| ---- | ---- | ---- |
+| data | 当前表单数据（只读），始终为最新值 | `FormData` |
+| setData | 设置表单数据，完全覆盖 | `(newData: FormData) => void` |
+| validate | 校验整个表单，校验未通过时返回 `errors` | `() => Promise<FormValidateResult>` |
+| submit | 主动提交表单，会先校验再执行 `onSubmit`，返回提交结果 | `() => Promise<FormValidateResult>` |
+| validateFields | 校验指定字段，返回校验结果 | `(fields: FormFieldKey<FormData> \| FormFieldKey<FormData>[]) => Promise<FormValidateResult>` |
+| restoreValidation | 清除整个表单的校验状态与反馈 | `() => void` |
+| setFeedback | 设置当前表单项的校验反馈，`feedback` 为 `undefined` 时清除 | `(feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+| setFeedbackFields | 设置指定字段的校验反馈，用于跨表单项设置，`feedback` 为 `undefined` 时清除 | `(fields: FormFieldKey<FormData> \| FormFieldKey<FormData>[], feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+
+`FormFieldKey` 即表单字段名。
+
+`submit`、`validate` 与 `validateFields` 均不会 reject，返回 `{ success: true }` 或 `{ success: false, errors }`：`validate` 校验未通过时返回 `errors`；`validateFields` 只校验指定字段；`submit` 校验未通过时返回同一结果，`onSubmit` 抛错时 `errors` 为空数组（错误信息默认展示在底部）。`setFeedback` 作用于当前表单项；`render` 列请使用 `setFeedbackFields` 设置字段反馈；`onSubmit` / `onReset` 与底部渲染函数中的 `setFeedback` 作用于底部。
 
 ## 全局默认值
 
@@ -1995,9 +2018,7 @@ const option: FormOption = {
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
 | type | 类型函数，只会渲染输入区域 | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
-| render | 渲染函数，会渲染整个form-item | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
-
-第二个参数 `FormCtx` 可用于主动操作表单：`type` 中 `setFeedback` 作用于当前表单项，`render` 列没有自身的 `n-form-item`，可使用 `setData` / `submit` / `validateFields` / `setFeedbackFields`，详见 [底部 - 渲染上下文](/form/footer/#渲染上下文)。
+| render | 渲染函数，渲染整个表单项 | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
 
 ---
 
@@ -2242,8 +2263,6 @@ const option: FormOption = {
 
 ## 渲染上下文
 
-`prefixRender` / `suffixRender` 的第二个参数为表单上下文 `FormCtx`，可在自定义内容中主动操作表单。
-
 ```vue
 <template>
   <np-form :option="option" />
@@ -2281,15 +2300,6 @@ const option: FormOption = {
 }
 </script>
 ```
-
-| 属性/方法 | 说明 | 类型 |
-| ---- | ---- | ---- |
-| data | 当前表单数据（只读），始终为最新值 | `FormData` |
-| setData | 设置表单数据，完全覆盖 | `(newData: FormData) => void` |
-| submit | 主动提交表单，会先校验再执行 `onSubmit` | `() => Promise<void>` |
-| validateFields | 校验指定字段，支持 `__` 前缀匹配 | `(fields: string \| string[]) => Promise<void>` |
-| setFeedback | 设置底部自身的校验反馈，`feedback` 为 `undefined` 时清除 | `(feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
-| setFeedbackFields | 设置指定字段的校验反馈，用于跨表单项设置，`feedback` 为 `undefined` 时清除 | `(fields: string[], feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
 
 `submit` / `reset` 执行时会清除底部与各表单项的自定义校验反馈。
 
@@ -2335,7 +2345,7 @@ const option: FormOption = {
 | ---- | ---- | ---- | ---- |
 | submitBtn | 提交按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
 | resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
-| submitErrorFeedback | 提交（onSubmit）异常时，是否将错误信息展示在底部表单项的校验反馈中 | boolean | true |
+| submitErrorFeedback | 提交（onSubmit）异常时，是否在底部展示错误信息 | boolean | true |
 | align | 底部内容对齐方式，`right` 时靠右对齐且校验反馈同步靠右 | `'left' \| 'right'` | `'left'` |
 | prefixRender | 前缀渲染函数，`ctx` 可主动操作表单 | `(data, ctx)=>VNode` | - |
 | suffixRender | 后缀渲染函数，`ctx` 可主动操作表单 | `(data, ctx)=>VNode` | - |
@@ -2370,7 +2380,7 @@ url: /form/grid/index.md
 ---
 # np-form 栅格布局
 
-`np-form` 始终使用栅格布局，表单项统一由 `n-form-item-gi` 渲染，默认 `span` 占满整行（24 列），因此视觉上与普通表单项一致。
+`np-form` 使用栅格布局，表单项默认占满整行（24 列）。
 
 通过 `option.grid` 可以配置 `n-grid`（列数、间距等），底部操作区同样占满整行。
 
@@ -2408,9 +2418,9 @@ const option: FormOption = {
 
 `option.grid` 中的 `cols`、`xGap`、`yGap` 以及 `formItemProps.span`、`formItemProps.offset` 都支持响应式写法，格式为 `'默认值 断点:值 ...'`。断点可以直接写像素值，例如 `'1 400:2 600:3'` 表示默认 1 列、`≥400px` 2 列、`≥600px` 3 列。
 
-也可以使用内置的命名断点 `xs` / `s` / `m` / `l` / `xl` / `xxl`（分别对应 `0px` / `640px` / `1024px` / `1280px` / `1536px` / `1920px`），但**必须显式设置 `grid.responsive: 'screen'`**；默认的 `'self'` 模式基于容器宽度（数值）匹配，命名断点不会生效。
+也可以使用内置的命名断点 `xs` / `s` / `m` / `l` / `xl` / `xxl`（分别对应 `0px` / `640px` / `1024px` / `1280px` / `1536px` / `1920px`），但**必须显式设置 `grid.responsive: 'screen'`**，否则命名断点不会生效。
 
-> 响应式写法的默认值不要写 `0`：`n-grid` 会直接跳过 `span` 为 `0` 的子项，导致该表单项不渲染。
+> 响应式写法的默认值不要写 `0`，否则该表单项不会渲染。
 
 ### 响应式列数
 
@@ -2509,11 +2519,11 @@ const option: FormOption = {
 
 * `option.grid` 直接透传给 `n-grid`，常用配置：`cols`（列数，默认 `24`）、`xGap` / `yGap`（水平 / 垂直间距），也支持 `collapsed`、`responsive` 及响应式写法（如 `'1 400:2 600:3'`）
 * 表单项占据的栅格数通过 `formItemProps.span` 设置，左侧间隔通过 `formItemProps.offset` 设置，**未指定 `span` 时默认占满整行**
-* `offset` 需与 `span` 搭配使用：`n-grid` 会把 `offset` 换算成左外边距叠加在 `span` 上，只设置 `offset` 而不设置 `span`（默认占满整行）会让整行右移并撑出容器，产生水平溢出；需要左侧留白时请同时指定 `span`，例如 `{ span: 22, offset: 2 }`
-* `itemResponsive` 默认开启，响应式 `span` / `offset` 开箱即用；传 `itemResponsive: false` 可关闭，但仅当 `cols` / `xGap` / `yGap` 均为固定数值时才会真正关闭，否则 `n-grid` 仍会按容器宽度解析 `span` / `offset`
+* `offset` 需与 `span` 搭配使用：只设置 `offset` 而不设置 `span`（默认占满整行）会让整行右移并撑出容器，产生水平溢出；需要左侧留白时请同时指定 `span`，例如 `{ span: 22, offset: 2 }`
+* `itemResponsive` 默认开启，响应式 `span` / `offset` 开箱即用；传 `itemResponsive: false` 可关闭，但仅在 `cols` / `xGap` / `yGap` 均为固定数值时生效
 * 底部操作区默认占满整行，可通过 `footer.formItemProps.span` 覆盖
 
-> `display: false` 的表单项（`render` 自定义列除外）不会渲染内容，也不会占据栅格位置（但 `collapsed` 折叠行的溢出计算仍会将其计入）；`render` 自定义渲染的列会被自动包裹一层 `n-gi`。
+> `display: false` 的表单项不会渲染内容，也不会占据栅格位置；`render` 自定义列不受 `display` 控制，始终参与栅格布局。
 
 ## 组件配置
 
@@ -2539,9 +2549,11 @@ url: /form/imperative/index.md
 
 通过 `ref` 获取表单实例后，可主动调用 `submit`、`reset` 与 `validateFields`。
 
-* `submit`：手动触发提交，行为与底部提交按钮一致，会先校验再执行 `onSubmit`。
+* `submit`：手动触发提交，行为与底部提交按钮一致，会先校验再执行 `onSubmit`；返回 `{ success: true }` 或 `{ success: false, errors }`（不会 reject）。
 * `reset`：手动触发重置，行为与底部重置按钮一致，会清空校验并执行 `onReset`。
-* `validateFields`：按字段名校验指定字段。
+* `validateFields`：按字段名校验指定字段，返回 `{ success: true }` 或 `{ success: false, errors }`（不会 reject）。
+
+> 实例上的 `validate` 为 naive-ui 原生方法，校验未通过时会 reject；需要结果对象时请使用 `submit` 或 `validateFields`。
 
 ```vue
 <template>
@@ -2576,14 +2588,22 @@ const onSubmit = () => {
 }
 
 const onValidateAge = () => {
-  formRef.value?.validateFields('age').then(() => {
-    message.success('年龄校验通过')
+  formRef.value?.validateFields('age').then(result => {
+    if (result.success) {
+      message.success('年龄校验通过')
+    } else {
+      message.error('年龄校验未通过')
+    }
   })
 }
 
 const onValidateInfo = () => {
-  formRef.value?.validateFields(['fullName', 'tel']).then(() => {
-    message.success('姓名/电话校验通过')
+  formRef.value?.validateFields(['fullName', 'tel']).then(result => {
+    if (result.success) {
+      message.success('姓名/电话校验通过')
+    } else {
+      message.error('姓名/电话校验未通过')
+    }
   })
 }
 
@@ -2655,9 +2675,9 @@ const option: FormOption<User> = {
 
 | 方法 | 说明 | 类型 |
 | ---- | ---- | ---- |
-| submit | 主动提交表单 | `() => Promise<void>` |
+| submit | 主动提交表单，返回提交结果 | `() => Promise<FormValidateResult>` |
 | reset | 主动重置表单 | `() => Promise<void>` |
-| validateFields | 校验指定字段 | `(fields: string \| string[]) => Promise<void>` |
+| validateFields | 校验指定字段，返回校验结果 | `(fields: string \| string[]) => Promise<FormValidateResult>` |
 
 ---
 
@@ -2853,7 +2873,7 @@ url: /form/submit-error/index.md
 ---
 # np-form 提交异常反馈
 
-提交（`onSubmit`）抛出异常时，错误信息默认会展示在底部按钮所在的表单项中，无需额外处理；设置 `footer.submitErrorFeedback: false` 可关闭该行为。
+提交（`onSubmit`）抛出异常时，错误信息默认会展示在底部，无需额外处理；设置 `footer.submitErrorFeedback: false` 可关闭该行为。
 
 ```vue
 <template>
@@ -2891,7 +2911,7 @@ url: /form/upload/index.md
 ---
 # np-form 文件上传
 
-通过设置 `type: 'upload'` 可在表单中使用文件上传组件，底层使用 `np-upload` 封装。
+通过设置 `type: 'upload'` 可在表单中使用文件上传组件。
 
 `v-model` 绑定值为 `string[]` 类型，默认每项为 `{name, url, type}` 的 JSON 字符串。当 `listType` 为 `image-card` 且 `urlOnly` 为 `true` 时，每项仅保存文件的 `url` 字符串。
 

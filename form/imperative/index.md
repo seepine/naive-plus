@@ -5,9 +5,11 @@ url: /form/imperative/index.md
 
 通过 `ref` 获取表单实例后，可主动调用 `submit`、`reset` 与 `validateFields`。
 
-* `submit`：手动触发提交，行为与底部提交按钮一致，会先校验再执行 `onSubmit`。
+* `submit`：手动触发提交，行为与底部提交按钮一致，会先校验再执行 `onSubmit`；返回 `{ success: true }` 或 `{ success: false, errors }`（不会 reject）。
 * `reset`：手动触发重置，行为与底部重置按钮一致，会清空校验并执行 `onReset`。
-* `validateFields`：按字段名校验指定字段。
+* `validateFields`：按字段名校验指定字段，返回 `{ success: true }` 或 `{ success: false, errors }`（不会 reject）。
+
+> 实例上的 `validate` 为 naive-ui 原生方法，校验未通过时会 reject；需要结果对象时请使用 `submit` 或 `validateFields`。
 
 ```vue
 <template>
@@ -42,14 +44,22 @@ const onSubmit = () => {
 }
 
 const onValidateAge = () => {
-  formRef.value?.validateFields('age').then(() => {
-    message.success('年龄校验通过')
+  formRef.value?.validateFields('age').then(result => {
+    if (result.success) {
+      message.success('年龄校验通过')
+    } else {
+      message.error('年龄校验未通过')
+    }
   })
 }
 
 const onValidateInfo = () => {
-  formRef.value?.validateFields(['fullName', 'tel']).then(() => {
-    message.success('姓名/电话校验通过')
+  formRef.value?.validateFields(['fullName', 'tel']).then(result => {
+    if (result.success) {
+      message.success('姓名/电话校验通过')
+    } else {
+      message.error('姓名/电话校验未通过')
+    }
   })
 }
 
@@ -121,6 +131,6 @@ const option: FormOption<User> = {
 
 | 方法 | 说明 | 类型 |
 | ---- | ---- | ---- |
-| submit | 主动提交表单 | `() => Promise<void>` |
+| submit | 主动提交表单，返回提交结果 | `() => Promise<FormValidateResult>` |
 | reset | 主动重置表单 | `() => Promise<void>` |
-| validateFields | 校验指定字段 | `(fields: string \| string[]) => Promise<void>` |
+| validateFields | 校验指定字段，返回校验结果 | `(fields: string \| string[]) => Promise<FormValidateResult>` |

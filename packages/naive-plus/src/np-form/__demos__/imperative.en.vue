@@ -30,14 +30,22 @@ const onSubmit = () => {
 }
 
 const onValidateAge = () => {
-  formRef.value?.validateFields('age').then(() => {
-    message.success('Age validated')
+  formRef.value?.validateFields('age').then(result => {
+    if (result.success) {
+      message.success('Age validated')
+    } else {
+      message.error('Age validation failed')
+    }
   })
 }
 
 const onValidateInfo = () => {
-  formRef.value?.validateFields(['fullName', 'tel']).then(() => {
-    message.success('Name / phone validated')
+  formRef.value?.validateFields(['fullName', 'tel']).then(result => {
+    if (result.success) {
+      message.success('Name / phone validated')
+    } else {
+      message.error('Name / phone validation failed')
+    }
   })
 }
 

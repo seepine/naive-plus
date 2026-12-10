@@ -30,14 +30,22 @@ const onSubmit = () => {
 }
 
 const onValidateAge = () => {
-  formRef.value?.validateFields('age').then(() => {
-    message.success('年龄校验通过')
+  formRef.value?.validateFields('age').then(result => {
+    if (result.success) {
+      message.success('年龄校验通过')
+    } else {
+      message.error('年龄校验未通过')
+    }
   })
 }
 
 const onValidateInfo = () => {
-  formRef.value?.validateFields(['fullName', 'tel']).then(() => {
-    message.success('姓名/电话校验通过')
+  formRef.value?.validateFields(['fullName', 'tel']).then(result => {
+    if (result.success) {
+      message.success('姓名/电话校验通过')
+    } else {
+      message.error('姓名/电话校验未通过')
+    }
   })
 }
 

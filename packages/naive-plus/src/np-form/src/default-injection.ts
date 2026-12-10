@@ -18,10 +18,14 @@ export const createDefaultFormInjection = (): FormInjection => ({
   data: ref({}),
   injectKey: Symbol('default-form-inject-key'),
   event: new EventBus<FormEventMap>(),
-  submit: async () => {},
+  // 兜底表单未渲染时，无 onSubmit 可执行，故 submit 始终失败
+  submit: async () => ({ success: false, errors: [] }),
   reset: async () => {},
   setData: () => {},
-  validateFields: async () => {},
+  // 兜底表单未渲染时，无字段可校验，故校验视为失败
+  validate: async () => ({ success: false, errors: [] }),
+  validateFields: async () => ({ success: false, errors: [] }),
+  restoreValidation: () => {},
   setFeedbackFields: () => {},
 })
 
@@ -40,8 +44,10 @@ export const createFormCtx = (
     return inj.data.value
   },
   setData: inj.setData,
+  validate: inj.validate,
   submit: inj.submit,
   validateFields: inj.validateFields,
+  restoreValidation: inj.restoreValidation,
   setFeedback,
   setFeedbackFields: inj.setFeedbackFields,
   ...extra,

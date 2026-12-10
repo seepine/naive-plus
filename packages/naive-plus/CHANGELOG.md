@@ -1,5 +1,11 @@
 # naive-plus
 
+## 0.1.0-beta.30
+
+### Minor Changes
+
+- [#49](https://github.com/seepine/naive-plus/pull/49) [`0371f0c`](https://github.com/seepine/naive-plus/commit/0371f0c4663783aaacd2517705c75161efd4164d) Thanks [@seepine](https://github.com/seepine)! - feat(np-form): add feedback func and form context
+
 ## 0.1.0-beta.29
 
 ### Patch Changes

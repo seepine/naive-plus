@@ -6,7 +6,7 @@
 </template>
 <script setup lang="tsx">
 import type { FormOption } from 'naive-plus'
-import { NInput } from 'naive-ui'
+import { NButton, NInput } from 'naive-ui'
 import { ref } from 'vue'
 
 type User = {
@@ -25,18 +25,28 @@ const option: FormOption<User> = {
       label: '自定义组件',
       key: 'range',
       defaultValue: ['', ''],
-      type: form => {
+      type: (form, ctx) => {
         return (
           <div style="display:flex; align-items:center; gap: 8px;">
             <NInput
               value={form.range?.[0]}
-              onUpdateValue={(val: string) => (form.range[0] = val)}
+              onUpdateValue={(val: string) =>
+                ctx.setData({ ...form, range: [val, form.range?.[1] ?? ''] })
+              }
             ></NInput>
             <span>~</span>
             <NInput
               value={form.range?.[1]}
-              onUpdateValue={(val: string) => (form.range[1] = val)}
+              onUpdateValue={(val: string) =>
+                ctx.setData({ ...form, range: [form.range?.[0] ?? '', val] })
+              }
             ></NInput>
+            <NButton
+              size="small"
+              onClick={() => ctx.setFeedback('请确认区间', 'warning')}
+            >
+              提示
+            </NButton>
           </div>
         )
       },

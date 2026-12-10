@@ -32,7 +32,7 @@ const option: FormOption<User> = {
       ],
       onChange: (val, ctx) => {
         console.log(val)
-        ctx.data.fullName = `选择了 ${val}`
+        ctx.setData({ ...ctx.data, fullName: `选择了 ${val}` })
       },
     },
   ],

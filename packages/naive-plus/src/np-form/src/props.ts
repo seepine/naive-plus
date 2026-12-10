@@ -38,3 +38,9 @@ export const npFormItemProps = {
 }
 
 export type NpFormItemProps = ExtractPropTypes<typeof npFormItemProps>
+
+export const npFormFooterProps = {
+  injectKey: {},
+}
+
+export type NpFormFooterProps = ExtractPropTypes<typeof npFormFooterProps>

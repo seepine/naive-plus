@@ -15,4 +15,4 @@ Control visibility through `display`.
 
 | Prop | Description | Type | Default |
 | ---- | ---- | ---- | ---- |
-| display | Whether to display | `boolean / (data)=>boolean` | true |
+| display | Whether to display | `boolean / (data, ctx)=>boolean` | true |

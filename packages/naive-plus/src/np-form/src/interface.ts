@@ -1,4 +1,4 @@
-import type { AnyObject, Run } from '../../types'
+import type { AnyObject, RunWithCtx } from '../../types'
 import type { CSSProperties, Ref, VNode } from 'vue'
 import type {
   AutoCompleteGroupOption,
@@ -59,7 +59,9 @@ export interface FormColumnBase<FormData extends AnyObject = AnyObject> {
   /**
    * 标签值
    */
-  label?: Run<FormData, string> | ((data: FormData) => VNode)
+  label?:
+    | RunWithCtx<FormData, FormCtx<FormData>, string>
+    | ((data: FormData, ctx: FormCtx<FormData>) => VNode)
   /**
    * 属性值
    */
@@ -67,13 +69,14 @@ export interface FormColumnBase<FormData extends AnyObject = AnyObject> {
   /**
    * 完全自定义渲染
    * @param data 当前表单数据
+   * @param ctx 表单上下文，可主动操作表单
    * @returns 视图
    */
-  render?: (data: FormData) => VNode
+  render?: (data: FormData, ctx: FormCtx<FormData>) => VNode
   /**
    * 表单字段校验规则。TS 类型：Array<Rule>
    */
-  rule?: Run<FormData, Rule | Array<Rule>> | Rule | Array<Rule>
+  rule?: RunWithCtx<FormData, FormCtx<FormData>, Rule | Array<Rule>>
   /**
    * 表单项属性，可通过 `span` / `offset` 控制栅格布局
    */
@@ -82,7 +85,7 @@ export interface FormColumnBase<FormData extends AnyObject = AnyObject> {
    * 是否显示
    * @defaultValue true
    */
-  display?: Run<FormData, boolean>
+  display?: RunWithCtx<FormData, FormCtx<FormData>, boolean>
 }
 
 /**
@@ -118,73 +121,75 @@ type OmitValue =
   | 'value'
   | 'onUpdate:value'
   | 'onUpdateValue'
-type OnChangeCtx<FormData extends AnyObject> = {
-  data: FormData
-  setData: (newData: FormData) => void
-}
+
 export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
   | {
       type?: 'input' | 'text'
       props?: Omit<InputProps, OmitValue | 'type'>
       slots?: InputSlots
       defaultValue?: string
-      onChange?: (value: string, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: string, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'textarea'
       props?: Omit<InputProps, OmitValue | 'type'>
       slots?: InputSlots
       defaultValue?: string
-      onChange?: (value: string, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: string, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'password'
       props?: Omit<InputProps, OmitValue | 'type'>
       slots?: InputSlots
       defaultValue?: string
-      onChange?: (value: string, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: string, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'number'
       props?: Omit<InputNumberProps, OmitValue>
       slots?: InputNumberSlots
       defaultValue?: number
-      onChange?: (value: number, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: number, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'radio'
       props?: Omit<NpRadioProps, OmitValue>
       defaultValue?: RadioValue
-      options: Run<FormData, Array<RadioOption | any>>
-      onChange?: (value: RadioValue, ctx: OnChangeCtx<FormData>) => void
+      options: RunWithCtx<FormData, FormCtx<FormData>, Array<RadioOption | any>>
+      onChange?: (value: RadioValue, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'checkbox'
       props?: Omit<NpCheckboxProps, OmitValue>
       defaultValue?: CheckboxGroupValue
-      options: Run<FormData, Array<CheckboxOption | any>>
-      onChange?: (value: CheckboxGroupValue, ctx: OnChangeCtx<FormData>) => void
+      options: RunWithCtx<
+        FormData,
+        FormCtx<FormData>,
+        Array<CheckboxOption | any>
+      >
+      onChange?: (value: CheckboxGroupValue, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'autoComplete'
       props?: Omit<AutoCompleteProps, OmitValue>
       slots?: AutoCompleteSlots
       defaultValue?: string
-      options: Run<
+      options: RunWithCtx<
         FormData,
+        FormCtx<FormData>,
         Array<AutoCompleteOption | AutoCompleteGroupOption | string>
       >
-      onChange?: (value: string, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: string, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'cascader'
       props?: Omit<CascaderProps, OmitValue>
       slots?: CascaderSlots
       defaultValue?: string | number | Array<string> | Array<number>
-      options: Run<FormData, Array<CascaderOption>>
+      options: RunWithCtx<FormData, FormCtx<FormData>, Array<CascaderOption>>
       onChange?: (
         value: string | number | Array<string> | Array<number>,
-        ctx: OnChangeCtx<FormData>
+        ctx: FormCtx<FormData>
       ) => void
     }
   | {
@@ -192,7 +197,7 @@ export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
       props?: Omit<DynamicTagsProps, OmitValue>
       slots?: DynamicTagsSlots
       defaultValue?: string[]
-      onChange?: (value: string[], ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: string[], ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'date'
@@ -201,24 +206,28 @@ export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
       defaultValue?: string | [string, string]
       onChange?: (
         value: string | [string, string],
-        ctx: OnChangeCtx<FormData>
+        ctx: FormCtx<FormData>
       ) => void
     }
   | {
       type: 'rate'
       props?: Omit<RateProps, OmitValue>
       defaultValue?: number
-      onChange?: (value: number, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: number, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'select'
       props?: Omit<SelectProps, OmitValue>
       slots?: SelectSlots
       defaultValue?: Array<string | number> | string | number
-      options: Run<FormData, Array<SelectOption | any>>
+      options: RunWithCtx<
+        FormData,
+        FormCtx<FormData>,
+        Array<SelectOption | any>
+      >
       onChange?: (
         value: Array<string | number> | string | number,
-        ctx: OnChangeCtx<FormData> & {
+        ctx: FormCtx<FormData> & {
           option: SelectOption | SelectOption[]
         }
       ) => void
@@ -228,7 +237,7 @@ export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
       props?: Omit<SliderProps, OmitValue>
       slots?: SliderSlots
       defaultValue?: number | number[]
-      onChange?: (value: number | number[], ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: number | number[], ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'switch'
@@ -237,7 +246,7 @@ export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
       defaultValue?: string | number | boolean
       onChange?: (
         value: string | number | boolean,
-        ctx: OnChangeCtx<FormData>
+        ctx: FormCtx<FormData>
       ) => void
     }
   | {
@@ -245,7 +254,7 @@ export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
       props?: Omit<TimePickerProps, OmitValue>
       slots?: TimePickerSlots
       defaultValue?: string
-      onChange?: (value: string, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: string, ctx: FormCtx<FormData>) => void
     }
   // | {
   //     type: 'selectInput'
@@ -259,21 +268,22 @@ export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
       type: 'transfer'
       props?: Omit<TransferProps, OmitValue>
       defaultValue?: Array<string | number>
-      options: Run<FormData, Array<TransferOption | string | number>>
-      onChange?: (
-        value: Array<string | number>,
-        ctx: OnChangeCtx<FormData>
-      ) => void
+      options: RunWithCtx<
+        FormData,
+        FormCtx<FormData>,
+        Array<TransferOption | string | number>
+      >
+      onChange?: (value: Array<string | number>, ctx: FormCtx<FormData>) => void
     }
   | {
       type: 'tree'
       props?: Omit<TreeSelectProps, OmitValue>
       slots?: TreeSelectSlots
       defaultValue?: string | number | Array<string | number>
-      options: Run<FormData, Array<TreeSelectOption>>
+      options: RunWithCtx<FormData, FormCtx<FormData>, Array<TreeSelectOption>>
       onChange?: (
         value: string | number | Array<string | number>,
-        ctx: OnChangeCtx<FormData> & {
+        ctx: FormCtx<FormData> & {
           option: TreeSelectOption &
             null &
             TreeSelectOption[] &
@@ -308,17 +318,46 @@ export type FormColumnComponent<FormData extends AnyObject = AnyObject> =
       }
       urlOnly?: boolean
       defaultValue?: string[]
-      onChange?: (value: string[], ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: string[], ctx: FormCtx<FormData>) => void
     }
   | {
-      type: (form: FormData) => VNode
+      type: (form: FormData, ctx: FormCtx<FormData>) => VNode
       props?: any
       defaultValue?: any
-      onChange?: (value: any, ctx: OnChangeCtx<FormData>) => void
+      onChange?: (value: any, ctx: FormCtx<FormData>) => void
     }
 
 export type FormColumn<FormData extends AnyObject = AnyObject> =
   FormColumnBase<FormData> & FormColumnComponent<FormData>
+
+/** 校验反馈状态 */
+export type FormFeedbackStatus = 'error' | 'success' | 'warning'
+
+/**
+ * 表单上下文，供表单项、底部等渲染函数主动操作表单
+ */
+export interface FormCtx<FormData extends AnyObject = AnyObject> {
+  /** 当前表单数据（只读，修改请使用 `setData`） */
+  readonly data: FormData
+  /** 设置表单数据，完全覆盖 */
+  setData: (newData: FormData) => void
+  /** 主动提交表单，会先校验再执行 `onSubmit` */
+  submit: () => Promise<void>
+  /** 校验指定字段，支持 `__` 前缀匹配 */
+  validateFields: (fields: string | string[]) => Promise<void>
+  /**
+   * 设置自身 `n-form-item` 的校验反馈
+   * - 例如 field 封装为 `np-form-item`，footer 封装为 `np-form-footer`
+   * - `feedback` 为 `undefined` 时清除反馈
+   */
+  setFeedback: (feedback?: string, status?: FormFeedbackStatus) => void
+  /** 设置指定字段的校验反馈，用于跨 item 设置，`feedback` 为 `undefined` 时清除反馈 */
+  setFeedbackFields: (
+    fields: string[],
+    feedback?: string,
+    status?: FormFeedbackStatus
+  ) => void
+}
 
 /**
  * 底部配置
@@ -326,8 +365,18 @@ export type FormColumn<FormData extends AnyObject = AnyObject> =
 export interface FormFooterProps<FormData extends AnyObject = AnyObject> {
   formItemProps?: FormGridItemProps
   style?: CSSProperties
-  prefixRender?: (data: FormData) => VNode
-  suffixRender?: (data: FormData) => VNode
+  /**
+   * 前缀内容渲染
+   * @param data 当前表单数据
+   * @param ctx 表单上下文，可主动操作表单
+   */
+  prefixRender?: (data: FormData, ctx: FormCtx<FormData>) => VNode
+  /**
+   * 后缀内容渲染
+   * @param data 当前表单数据
+   * @param ctx 表单上下文，可主动操作表单
+   */
+  suffixRender?: (data: FormData, ctx: FormCtx<FormData>) => VNode
   /**
    * 底部内容对齐方式
    * - `'left'`: 靠左对齐
@@ -365,8 +414,8 @@ export interface FormFooterProps<FormData extends AnyObject = AnyObject> {
 }
 
 export interface FormOption<FormData extends AnyObject = AnyObject> {
-  onSubmit?: Run<FormData, void>
-  onReset?: Run<FormData, void>
+  onSubmit?: RunWithCtx<FormData, FormCtx<FormData>, void>
+  onReset?: RunWithCtx<FormData, FormCtx<FormData>, void>
   /**
    * 回车提交表单
    * - `'last'`: 仅在最后一个表单项回车时提交
@@ -402,16 +451,41 @@ export interface FormInst extends NFormInst {
   validateFields: (fields: string | string[]) => Promise<void>
 }
 
+/** 设置字段校验反馈的事件数据 */
+export interface FormFeedbackPayload {
+  /** 目标字段，对应表单项的 `key` */
+  fields: string[]
+  feedback?: string
+  status?: FormFeedbackStatus
+}
+
+/** `np-form` 内部事件 */
+export interface FormEventMap {
+  /** 表单数据变化 */
+  'data-change': AnyObject
+  /** 设置指定字段的校验反馈 */
+  'set-feedback': FormFeedbackPayload
+  /** 清除所有校验反馈 */
+  'clear-feedback': void
+}
+
 export interface FormInjection<FormData extends AnyObject = AnyObject> {
   props: {
     option: FormOption<FormData>
   }
   data: Ref<FormData>
-  readonly event: EventBus<{
-    'data-change': AnyObject
-  }>
+  readonly event: EventBus<FormEventMap>
   readonly injectKey: symbol
   readonly submit: () => Promise<void>
+  readonly reset: () => Promise<void>
+  /** 设置表单数据，完全覆盖 */
+  readonly setData: (newData: FormData) => void
+  readonly validateFields: (fields: string | string[]) => Promise<void>
+  readonly setFeedbackFields: (
+    fields: string[],
+    feedback?: string,
+    status?: FormFeedbackStatus
+  ) => void
 }
 
 /**
@@ -433,10 +507,7 @@ export interface FormItemToolInjection {
    * @param status 反馈状态，默认值为 'error'
    * @returns void
    */
-  setFeedback: (
-    feedback?: string,
-    status?: 'error' | 'success' | 'warning'
-  ) => void
+  setFeedback: (feedback?: string, status?: FormFeedbackStatus) => void
 }
 
 export interface NpFormColumnConfigProps {

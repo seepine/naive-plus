@@ -29,11 +29,17 @@ import {
 } from 'naive-ui'
 import type {
   FormColumnComponent,
+  FormFeedbackPayload,
   FormInjection,
   FormItemToolInjection,
   Rule,
 } from './interface'
 import { getGridItemProps } from './grid'
+import {
+  createDefaultFormInjection,
+  createFeedback,
+  createFormCtx,
+} from './default-injection'
 import NpCheckbox from '../../np-checkbox'
 import NpRadio from '../../np-radio'
 import NpUpload from '../../np-upload'
@@ -46,7 +52,6 @@ import {
   runAsync,
 } from '../../utils'
 import type { AnyObject } from '../../types'
-import EventBus from '../../utils/event-bus'
 
 const { name, bemClass } = useCreate('np-form-item')
 
@@ -58,15 +63,10 @@ const NpFormItem = defineComponent({
   name,
   props: npFormItemProps,
   setup(props) {
-    const formInj = inject<FormInjection>(props.injectKey as any, {
-      props: { option: { columns: [] } },
-      data: ref({}),
-      injectKey: Symbol('default-form-item-key'),
-      event: new EventBus<{
-        'data-change': AnyObject
-      }>(),
-      submit: async () => {},
-    })
+    const formInj = inject<FormInjection>(
+      props.injectKey as any,
+      createDefaultFormInjection()
+    )
 
     const { type } = props.column || {}
     const locale = useLocale()
@@ -80,6 +80,25 @@ const NpFormItem = defineComponent({
       get: () => formInj.data.value[columnKey],
       set: val => (formInj.data.value[columnKey] = val),
     })
+
+    /** 当前表单项自身的校验反馈 */
+    const { feedback, validationStatus, setFeedback } = createFeedback()
+
+    /** 当前表单项的表单上下文 */
+    const formCtx = createFormCtx(formInj, setFeedback)
+
+    /** 响应表单的 `setFeedbackFields`，仅处理命中当前字段的反馈 */
+    const onSetFeedback = (payload: FormFeedbackPayload) => {
+      if (!payload.fields.includes(columnKey)) {
+        return
+      }
+      setFeedback(payload.feedback, payload.status)
+    }
+    formInj.event.on('set-feedback', onSetFeedback)
+
+    /** 响应表单的清除反馈事件，提交 / 重置 / 外部数据变化时触发 */
+    const onClearFeedback = () => setFeedback()
+    formInj.event.on('clear-feedback', onClearFeedback)
 
     const label = ref<string | VNode>('')
     const display = ref(true)
@@ -141,22 +160,23 @@ const NpFormItem = defineComponent({
     let initVersion = 0
     const init = async (newData: AnyObject) => {
       const version = ++initVersion
-      runAsync(props.column?.label, newData).then(res => {
+      runAsync(props.column?.label, newData, formCtx).then(res => {
         if (version !== initVersion) return
         label.value = res
       })
       if (props.column?.display !== undefined) {
-        runAsync(props.column?.display, newData).then(res => {
+        runAsync(props.column?.display, newData, formCtx).then(res => {
           if (version !== initVersion) return
           display.value = res !== false
         })
       }
       if (props.column?.rule !== undefined) {
-        runAsync<Rule[] | Rule>(props.column?.rule, newData).then(res => {
-          if (version !== initVersion) return
-          const newRule = isArray(res) ? res : [res]
-          initRule(newRule)
-        })
+        runAsync<Rule[] | Rule>(props.column?.rule, newData, formCtx).then(
+          res => {
+            if (version !== initVersion) return
+            initRule(isArray(res) ? res : [res])
+          }
+        )
       } else if (type === 'upload') {
         initRule([])
       }
@@ -168,13 +188,15 @@ const NpFormItem = defineComponent({
     formInj.event.on('data-change', dataChange)
     onUnmounted(() => {
       formInj.event.off('data-change', dataChange)
+      formInj.event.off('set-feedback', onSetFeedback)
+      formInj.event.off('clear-feedback', onClearFeedback)
     })
 
     const options = computedAsync<any[]>(
       async () => {
         const { options, labelField, valueField, keyField } = (props.column ||
           {}) as any
-        const res = await runAsync(options, formInj.data.value)
+        const res = await runAsync(options, formInj.data.value, formCtx)
         return arrayTransferByKeys(res || [], {
           label: labelField,
           value: type === 'tree' ? keyField : valueField,
@@ -195,14 +217,9 @@ const NpFormItem = defineComponent({
         extraCtx.option = args[0]
         extraCtx.meta = args[1]
       }
+      const ctx = createFormCtx(formInj, setFeedback, extraCtx)
       // @ts-ignore
-      props.column.onChange?.(val, {
-        ...extraCtx,
-        data: formInj.data.value,
-        setData: (newData: AnyObject) => {
-          formInj.data.value = { ...formInj.data.value, ...newData }
-        },
-      } as any)
+      props.column.onChange?.(val, ctx)
     }
 
     const onBlur = (
@@ -473,23 +490,13 @@ const NpFormItem = defineComponent({
       }
 
       if (isFunction(type)) {
-        return type(formInj.data.value)
+        return type(formInj.data.value, formCtx)
       }
 
       return <span>NotSupportType</span>
     }
 
-    const feedbackMsg = ref()
-    const validationStatus = ref<'error' | 'success' | 'warning'>()
-    provide<FormItemToolInjection>('np-form-item-tool', {
-      setFeedback: (
-        feedback?: string,
-        status: 'error' | 'success' | 'warning' = 'error'
-      ) => {
-        feedbackMsg.value = feedback
-        validationStatus.value = status || (feedback ? 'error' : undefined)
-      },
-    })
+    provide<FormItemToolInjection>('np-form-item-tool', { setFeedback })
 
     return () => {
       if (!display.value) {
@@ -505,7 +512,7 @@ const NpFormItem = defineComponent({
           path={props.column.key}
           rule={rule.value}
           first={props.column.formItemProps?.first ?? true}
-          feedback={feedbackMsg.value}
+          feedback={feedback.value}
           validationStatus={validationStatus.value}
         >
           {{

@@ -1781,8 +1781,8 @@ import type { FormOption } from 'naive-plus'
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
 | columns | 表单项 | Array<[FormColumn](#formcolumn)> | - |
-| onSubmit | 提交事件 | `(data)=>Promise<void>` | - |
-| onReset | 重置事件 | `(data)=>Promise<void>` | - |
+| onSubmit | 提交事件，`ctx.setFeedback` 作用于底部 | `(data, ctx)=>void \| Promise<void>` | - |
+| onReset | 重置事件，`ctx.setFeedback` 作用于底部 | `(data, ctx)=>void \| Promise<void>` | - |
 | props | 表单属性 | object | - |
 | grid | 栅格布局配置，详见 [栅格布局](/form/grid/) | object | - |
 
@@ -1790,11 +1790,11 @@ import type { FormOption } from 'naive-plus'
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| label | 字段标签名称 | string / VNode | - |
+| label | 字段标签名称 | string / `(data, ctx)=>VNode` | - |
 | key | 表单字段名称 | string | - |
-| type | 表单项类型 | string / `(data)=>VNode` | - |
+| type | 表单项类型 | string / `(data, ctx)=>VNode` | - |
 | defaultValue | 表单项默认值 | any | - |
-| options | 字典项，例如 checkbox、select 等 | `Array<any>` / `()=>Promise<Array<any>>` | - |
+| options | 字典项，例如 checkbox、select 等 | `Array<any>` / `(data, ctx)=>Array<any> \| Promise<Array<any>>` | - |
 | props | 组件 Props，会透传给实际组件 | object | - |
 | formItemProps | 表单项 Props，会透传给 `n-form-item-gi`，支持 `span` / `offset` | object | - |
 
@@ -1861,7 +1861,7 @@ const option: FormOption<User> = {
       ],
       onChange: (val, ctx) => {
         console.log(val)
-        ctx.data.fullName = `选择了 ${val}`
+        ctx.setData({ ...ctx.data, fullName: `选择了 ${val}` })
       },
     },
   ],
@@ -1875,7 +1875,7 @@ const option: FormOption<User> = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| onChange | 改变事件，可通过 `ctx.data` 改变表单值 | `(val:T, ctx: { data:FormData, ... })=>void` | - |
+| onChange | 改变事件，可通过 `ctx.setData` 覆盖表单值 | `(val:T, ctx: FormCtx<FormData>)=>void` | - |
 
 ---
 
@@ -1897,7 +1897,7 @@ url: /form/custom/index.md
 </template>
 <script setup lang="tsx">
 import type { FormOption } from 'naive-plus'
-import { NInput } from 'naive-ui'
+import { NButton, NInput } from 'naive-ui'
 import { ref } from 'vue'
 
 type User = {
@@ -1916,18 +1916,28 @@ const option: FormOption<User> = {
       label: '自定义组件',
       key: 'range',
       defaultValue: ['', ''],
-      type: form => {
+      type: (form, ctx) => {
         return (
           <div style="display:flex; align-items:center; gap: 8px;">
             <NInput
               value={form.range?.[0]}
-              onUpdateValue={(val: string) => (form.range[0] = val)}
+              onUpdateValue={(val: string) =>
+                ctx.setData({ ...form, range: [val, form.range?.[1] ?? ''] })
+              }
             ></NInput>
             <span>~</span>
             <NInput
               value={form.range?.[1]}
-              onUpdateValue={(val: string) => (form.range[1] = val)}
+              onUpdateValue={(val: string) =>
+                ctx.setData({ ...form, range: [form.range?.[0] ?? '', val] })
+              }
             ></NInput>
+            <NButton
+              size="small"
+              onClick={() => ctx.setFeedback('请确认区间', 'warning')}
+            >
+              提示
+            </NButton>
           </div>
         )
       },
@@ -1984,8 +1994,10 @@ const option: FormOption = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| type | 类型函数，只会渲染输入区域 | `(data: AnyObject)=>VNode` | - |
-| render | 渲染函数，会渲染整个form-item | `(data: AnyObject)=>VNode` | - |
+| type | 类型函数，只会渲染输入区域 | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
+| render | 渲染函数，会渲染整个form-item | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
+
+第二个参数 `FormCtx` 可用于主动操作表单：`type` 中 `setFeedback` 作用于当前表单项，`render` 列没有自身的 `n-form-item`，可使用 `setData` / `submit` / `validateFields` / `setFeedbackFields`，详见 [底部 - 渲染上下文](/form/footer/#渲染上下文)。
 
 ---
 
@@ -2053,7 +2065,7 @@ const option: FormOption<User> = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| display | 是否显示 | `boolean / (data)=>boolean` | true |
+| display | 是否显示 | `boolean / (data, ctx)=>boolean` | true |
 
 ---
 
@@ -2228,6 +2240,59 @@ const option: FormOption = {
 </script>
 ```
 
+## 渲染上下文
+
+`prefixRender` / `suffixRender` 的第二个参数为表单上下文 `FormCtx`，可在自定义内容中主动操作表单。
+
+```vue
+<template>
+  <np-form :option="option" />
+</template>
+<script setup lang="tsx">
+import type { FormOption } from 'naive-plus'
+import { NButton, NSpace } from 'naive-ui'
+
+const option: FormOption = {
+  columns: [
+    {
+      label: '姓名',
+      key: 'fullName',
+      rule: { required: true, message: '姓名不能为空' },
+    },
+    { label: '电话', key: 'tel' },
+  ],
+  footer: {
+    prefixRender: data => <span>当前姓名：{data.fullName || '未填写'}</span>,
+    suffixRender: (_data, ctx) => (
+      <NSpace>
+        <NButton
+          onClick={() =>
+            ctx.setFeedbackFields(['fullName'], '请确认姓名', 'warning')
+          }
+        >
+          设置姓名反馈
+        </NButton>
+        <NButton onClick={() => ctx.setFeedback('底部提示', 'warning')}>
+          设置底部反馈
+        </NButton>
+      </NSpace>
+    ),
+  },
+}
+</script>
+```
+
+| 属性/方法 | 说明 | 类型 |
+| ---- | ---- | ---- |
+| data | 当前表单数据（只读），始终为最新值 | `FormData` |
+| setData | 设置表单数据，完全覆盖 | `(newData: FormData) => void` |
+| submit | 主动提交表单，会先校验再执行 `onSubmit` | `() => Promise<void>` |
+| validateFields | 校验指定字段，支持 `__` 前缀匹配 | `(fields: string \| string[]) => Promise<void>` |
+| setFeedback | 设置底部自身的校验反馈，`feedback` 为 `undefined` 时清除 | `(feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+| setFeedbackFields | 设置指定字段的校验反馈，用于跨表单项设置，`feedback` 为 `undefined` 时清除 | `(fields: string[], feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+
+`submit` / `reset` 执行时会清除底部与各表单项的自定义校验反馈。
+
 ## 右对齐
 
 通过 `align="right"` 让底部内容靠右对齐，提交异常时的校验反馈也会同步靠右。
@@ -2272,8 +2337,8 @@ const option: FormOption = {
 | resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
 | submitErrorFeedback | 提交（onSubmit）异常时，是否将错误信息展示在底部表单项的校验反馈中 | boolean | true |
 | align | 底部内容对齐方式，`right` 时靠右对齐且校验反馈同步靠右 | `'left' \| 'right'` | `'left'` |
-| prefixRender | 前缀渲染函数 | `(data)=>VNode` | - |
-| suffixRender | 后缀渲染函数 | `(data)=>VNode` | - |
+| prefixRender | 前缀渲染函数，`ctx` 可主动操作表单 | `(data, ctx)=>VNode` | - |
+| suffixRender | 后缀渲染函数，`ctx` 可主动操作表单 | `(data, ctx)=>VNode` | - |
 
 ## 全局默认配置
 
@@ -2666,7 +2731,7 @@ const option: FormOption = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| options | 选项，支持 `radio/checkbox/select/cascader/autoComplete/transfer/tree` 类型 | `Array<any> / (data)=>Promise<Array<any>>` | - |
+| options | 选项，支持 `radio/checkbox/select/cascader/autoComplete/transfer/tree` 类型 | `Array<any> / (data, ctx)=>Array<any> \| Promise<Array<any>>` | - |
 
 ---
 
@@ -2779,7 +2844,7 @@ const option: FormOption<User> = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| rule | 校验规则 | `FormItemRule / FormItemRule[]` | - |
+| rule | 校验规则 | `FormItemRule / FormItemRule[] / (data, ctx)=>FormItemRule \| FormItemRule[] \| Promise<FormItemRule \| FormItemRule[]>` | - |
 
 ---
 

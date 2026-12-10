@@ -49,6 +49,59 @@ const option: FormOption = {
 </script>
 ```
 
+## 渲染上下文
+
+`prefixRender` / `suffixRender` 的第二个参数为表单上下文 `FormCtx`，可在自定义内容中主动操作表单。
+
+```vue
+<template>
+  <np-form :option="option" />
+</template>
+<script setup lang="tsx">
+import type { FormOption } from 'naive-plus'
+import { NButton, NSpace } from 'naive-ui'
+
+const option: FormOption = {
+  columns: [
+    {
+      label: '姓名',
+      key: 'fullName',
+      rule: { required: true, message: '姓名不能为空' },
+    },
+    { label: '电话', key: 'tel' },
+  ],
+  footer: {
+    prefixRender: data => <span>当前姓名：{data.fullName || '未填写'}</span>,
+    suffixRender: (_data, ctx) => (
+      <NSpace>
+        <NButton
+          onClick={() =>
+            ctx.setFeedbackFields(['fullName'], '请确认姓名', 'warning')
+          }
+        >
+          设置姓名反馈
+        </NButton>
+        <NButton onClick={() => ctx.setFeedback('底部提示', 'warning')}>
+          设置底部反馈
+        </NButton>
+      </NSpace>
+    ),
+  },
+}
+</script>
+```
+
+| 属性/方法 | 说明 | 类型 |
+| ---- | ---- | ---- |
+| data | 当前表单数据（只读），始终为最新值 | `FormData` |
+| setData | 设置表单数据，完全覆盖 | `(newData: FormData) => void` |
+| submit | 主动提交表单，会先校验再执行 `onSubmit` | `() => Promise<void>` |
+| validateFields | 校验指定字段，支持 `__` 前缀匹配 | `(fields: string \| string[]) => Promise<void>` |
+| setFeedback | 设置底部自身的校验反馈，`feedback` 为 `undefined` 时清除 | `(feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+| setFeedbackFields | 设置指定字段的校验反馈，用于跨表单项设置，`feedback` 为 `undefined` 时清除 | `(fields: string[], feedback?: string, status?: 'error' \| 'success' \| 'warning') => void` |
+
+`submit` / `reset` 执行时会清除底部与各表单项的自定义校验反馈。
+
 ## 右对齐
 
 通过 `align="right"` 让底部内容靠右对齐，提交异常时的校验反馈也会同步靠右。
@@ -93,8 +146,8 @@ const option: FormOption = {
 | resetBtn | 重置按钮配置，`false` 表示不显示 | `false \| { text?, size?, props? }` | 显示 |
 | submitErrorFeedback | 提交（onSubmit）异常时，是否将错误信息展示在底部表单项的校验反馈中 | boolean | true |
 | align | 底部内容对齐方式，`right` 时靠右对齐且校验反馈同步靠右 | `'left' \| 'right'` | `'left'` |
-| prefixRender | 前缀渲染函数 | `(data)=>VNode` | - |
-| suffixRender | 后缀渲染函数 | `(data)=>VNode` | - |
+| prefixRender | 前缀渲染函数，`ctx` 可主动操作表单 | `(data, ctx)=>VNode` | - |
+| suffixRender | 后缀渲染函数，`ctx` 可主动操作表单 | `(data, ctx)=>VNode` | - |
 
 ## 全局默认配置
 

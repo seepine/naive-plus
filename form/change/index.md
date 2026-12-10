@@ -40,7 +40,7 @@ const option: FormOption<User> = {
       ],
       onChange: (val, ctx) => {
         console.log(val)
-        ctx.data.fullName = `选择了 ${val}`
+        ctx.setData({ ...ctx.data, fullName: `选择了 ${val}` })
       },
     },
   ],
@@ -54,4 +54,4 @@ const option: FormOption<User> = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| onChange | 改变事件，可通过 `ctx.data` 改变表单值 | `(val:T, ctx: { data:FormData, ... })=>void` | - |
+| onChange | 改变事件，可通过 `ctx.setData` 覆盖表单值 | `(val:T, ctx: FormCtx<FormData>)=>void` | - |

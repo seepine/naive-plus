@@ -62,4 +62,4 @@ const option: FormOption<User> = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| display | 是否显示 | `boolean / (data)=>boolean` | true |
+| display | 是否显示 | `boolean / (data, ctx)=>boolean` | true |

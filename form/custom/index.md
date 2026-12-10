@@ -16,7 +16,7 @@ url: /form/custom/index.md
 </template>
 <script setup lang="tsx">
 import type { FormOption } from 'naive-plus'
-import { NInput } from 'naive-ui'
+import { NButton, NInput } from 'naive-ui'
 import { ref } from 'vue'
 
 type User = {
@@ -35,18 +35,28 @@ const option: FormOption<User> = {
       label: '自定义组件',
       key: 'range',
       defaultValue: ['', ''],
-      type: form => {
+      type: (form, ctx) => {
         return (
           <div style="display:flex; align-items:center; gap: 8px;">
             <NInput
               value={form.range?.[0]}
-              onUpdateValue={(val: string) => (form.range[0] = val)}
+              onUpdateValue={(val: string) =>
+                ctx.setData({ ...form, range: [val, form.range?.[1] ?? ''] })
+              }
             ></NInput>
             <span>~</span>
             <NInput
               value={form.range?.[1]}
-              onUpdateValue={(val: string) => (form.range[1] = val)}
+              onUpdateValue={(val: string) =>
+                ctx.setData({ ...form, range: [form.range?.[0] ?? '', val] })
+              }
             ></NInput>
+            <NButton
+              size="small"
+              onClick={() => ctx.setFeedback('请确认区间', 'warning')}
+            >
+              提示
+            </NButton>
           </div>
         )
       },
@@ -103,5 +113,7 @@ const option: FormOption = {
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| type | 类型函数，只会渲染输入区域 | `(data: AnyObject)=>VNode` | - |
-| render | 渲染函数，会渲染整个form-item | `(data: AnyObject)=>VNode` | - |
+| type | 类型函数，只会渲染输入区域 | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
+| render | 渲染函数，会渲染整个form-item | `(data: AnyObject, ctx: FormCtx)=>VNode` | - |
+
+第二个参数 `FormCtx` 可用于主动操作表单：`type` 中 `setFeedback` 作用于当前表单项，`render` 列没有自身的 `n-form-item`，可使用 `setData` / `submit` / `validateFields` / `setFeedbackFields`，详见 [底部 - 渲染上下文](/form/footer/#渲染上下文)。

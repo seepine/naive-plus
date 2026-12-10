@@ -118,8 +118,8 @@ import type { FormOption } from 'naive-plus'
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
 | columns | 表单项 | Array<[FormColumn](#formcolumn)> | - |
-| onSubmit | 提交事件 | `(data)=>Promise<void>` | - |
-| onReset | 重置事件 | `(data)=>Promise<void>` | - |
+| onSubmit | 提交事件，`ctx.setFeedback` 作用于底部 | `(data, ctx)=>void \| Promise<void>` | - |
+| onReset | 重置事件，`ctx.setFeedback` 作用于底部 | `(data, ctx)=>void \| Promise<void>` | - |
 | props | 表单属性 | object | - |
 | grid | 栅格布局配置，详见 [栅格布局](/form/grid/) | object | - |
 
@@ -127,11 +127,11 @@ import type { FormOption } from 'naive-plus'
 
 | 属性 | 说明 | 类型 | 默认值 |
 | ---- | ---- | ---- | ---- |
-| label | 字段标签名称 | string / VNode | - |
+| label | 字段标签名称 | string / `(data, ctx)=>VNode` | - |
 | key | 表单字段名称 | string | - |
-| type | 表单项类型 | string / `(data)=>VNode` | - |
+| type | 表单项类型 | string / `(data, ctx)=>VNode` | - |
 | defaultValue | 表单项默认值 | any | - |
-| options | 字典项，例如 checkbox、select 等 | `Array<any>` / `()=>Promise<Array<any>>` | - |
+| options | 字典项，例如 checkbox、select 等 | `Array<any>` / `(data, ctx)=>Array<any> \| Promise<Array<any>>` | - |
 | props | 组件 Props，会透传给实际组件 | object | - |
 | formItemProps | 表单项 Props，会透传给 `n-form-item-gi`，支持 `span` / `offset` | object | - |
 

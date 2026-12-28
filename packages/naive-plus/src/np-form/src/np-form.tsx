@@ -332,9 +332,19 @@ export default defineComponent({
       await runAsync(props.option.onReset, data.value, actionCtx)
     }
 
-    /** 设置表单数据，完全覆盖 */
+    /**
+     * 设置表单数据，完全覆盖
+     * - 原地覆盖属性而非替换对象引用，保证 `<NForm model>` 引用稳定
+     * - 避免 naive-ui 在 `onUpdateValue` 后同步校验时读到旧 model
+     */
     const setData = (newData: AnyObject) => {
-      data.value = newData
+      const target = data.value
+      Object.keys(target).forEach(key => {
+        if (!(key in newData)) {
+          delete target[key]
+        }
+      })
+      Object.assign(target, newData)
     }
 
     /** 设置指定字段的校验反馈 */

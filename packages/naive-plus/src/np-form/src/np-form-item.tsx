@@ -76,8 +76,13 @@ const NpFormItem = defineComponent({
       getGridItemProps(formInj.props.option, props.column.formItemProps)
     )
 
+    /**
+     * 表单字段值
+     * - 读取时将 `undefined` 归一为 `null`，使 undefined 与 null 一致均为「清除」
+     * - naive-ui 受控组件将 `undefined` 视为非受控（不更新显示），`null` 才是受控空值
+     */
     const value = computed({
-      get: () => formInj.data.value[columnKey],
+      get: () => formInj.data.value[columnKey] ?? null,
       set: val => (formInj.data.value[columnKey] = val),
     })
 
@@ -222,11 +227,11 @@ const NpFormItem = defineComponent({
       props.column.onChange?.(val, ctx)
     }
 
-    const onBlur = (
-      val: any,
-      trim: 'trim' | 'trimStart' | 'trimEnd' = 'trim'
-    ) => {
-      value.value = isString(val) ? val[trim]() : val
+    const onBlur = (trim: 'trim' | 'trimStart' | 'trimEnd' = 'trim') => {
+      const val = value.value
+      if (isString(val)) {
+        value.value = val[trim]()
+      }
     }
 
     const handleKeyupEnter = (e: KeyboardEvent) => {
@@ -259,7 +264,7 @@ const NpFormItem = defineComponent({
             {...props.column.props}
             value={getControlledValue(value.value, '')}
             onUpdateValue={onChange}
-            onBlur={() => onBlur(value.value)}
+            onBlur={() => onBlur()}
             onKeyup={handleKeyupEnter}
           >
             {{ ...column.slots }}
@@ -273,7 +278,7 @@ const NpFormItem = defineComponent({
             {...props.column.props}
             value={getControlledValue(value.value, '')}
             onUpdateValue={onChange}
-            onBlur={() => onBlur(value.value, 'trimEnd')}
+            onBlur={() => onBlur('trimEnd')}
           >
             {{ ...column.slots }}
           </NInput>
@@ -286,7 +291,7 @@ const NpFormItem = defineComponent({
             {...props.column.props}
             value={getControlledValue(value.value, '')}
             onUpdateValue={onChange}
-            onBlur={() => onBlur(value.value)}
+            onBlur={() => onBlur()}
             onKeyup={handleKeyupEnter}
           >
             {{ ...column.slots }}
@@ -316,7 +321,7 @@ const NpFormItem = defineComponent({
             {...props.column.props}
             options={options.value}
             value={getControlledValue(value.value, '')}
-            onBlur={() => onBlur(value.value)}
+            onBlur={() => onBlur()}
             onUpdateValue={onChange}
             onKeyup={handleKeyupEnter}
           >

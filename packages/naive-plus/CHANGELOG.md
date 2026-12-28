@@ -1,5 +1,13 @@
 # naive-plus
 
+## 0.1.0-beta.32
+
+### Patch Changes
+
+- [#53](https://github.com/seepine/naive-plus/pull/53) [`931aeb1`](https://github.com/seepine/naive-plus/commit/931aeb1d5ea0f07367db3483eb2181711e01828f) Thanks [@seepine](https://github.com/seepine)! - fix(np-form): update data in place in setData to keep the model reference stable
+
+- [#53](https://github.com/seepine/naive-plus/pull/53) [`44e9fcd`](https://github.com/seepine/naive-plus/commit/44e9fcd84f17e1c2377a0fd869ac55377abf9f42) Thanks [@seepine](https://github.com/seepine)! - fix(np-form): treat undefined and null consistently as cleared for built-in fields
+
 ## 0.1.0-beta.31
 
 ### Minor Changes

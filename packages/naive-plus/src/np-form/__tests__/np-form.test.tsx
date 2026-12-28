@@ -1,7 +1,14 @@
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
-import { NDynamicTags, NFormItemGi, NGrid, NSelect } from 'naive-ui'
+import {
+  NDynamicTags,
+  NForm,
+  NFormItemGi,
+  NGrid,
+  NInput,
+  NSelect,
+} from 'naive-ui'
 import { NpForm } from '../index'
 import type {
   FormCtx,
@@ -1065,5 +1072,68 @@ describe('NpForm', () => {
 
     expect(await validateResult).toEqual({ success: false, errors: [] })
     expect(await validateFieldsResult).toEqual({ success: false, errors: [] })
+  })
+
+  test('setData updates data in place and keeps data reference stable', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    mount(NpForm, { props: { option } })
+    await nextTick()
+
+    const before = ctx!.data
+    ctx!.setData({ fullName: '张三' })
+    // 引用不变，`<NForm model>` 无需等待重渲染即可被同步校验读取
+    expect(ctx!.data).toBe(before)
+    expect(ctx!.data).toEqual({ fullName: '张三' })
+
+    // 仍为完全覆盖：旧字段会被删除
+    ctx!.setData({ tel: '123' })
+    expect(ctx!.data).toBe(before)
+    expect(ctx!.data).toEqual({ tel: '123' })
+  })
+
+  test('custom type field updating via setData does not trigger stale validation', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      footer: false,
+      columns: [
+        {
+          label: '城市',
+          key: 'city',
+          type: (data, fieldCtx) => {
+            ctx = fieldCtx
+            return h(NInput, {
+              value: data.city,
+              onUpdateValue: (value: string) =>
+                fieldCtx.setData({ ...data, city: value }),
+            })
+          },
+          rule: { required: true, message: '请输入城市', trigger: ['input'] },
+        },
+      ],
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    // naive-ui 在 onUpdateValue 后同步校验，要求 setData 后 NForm 的 model 同步可读
+    ctx!.setData({ ...ctx!.data, city: 'beijing' })
+    expect(wrapper.findComponent(NForm).props('model')).toEqual({
+      city: 'beijing',
+    })
+    await nextTick()
+
+    // 输入时 setData 后同步校验，不应误报
+    await wrapper.find('input').setValue('shanghai')
+    await nextTick()
+    expect(wrapper.find('.n-form-item-feedback').exists()).toBe(false)
+    expect(wrapper.findComponent(NInput).props('value')).toBe('shanghai')
   })
 })

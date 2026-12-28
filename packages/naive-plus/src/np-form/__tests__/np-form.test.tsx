@@ -2,6 +2,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
 import {
+  NDatePicker,
   NDynamicTags,
   NForm,
   NFormItemGi,
@@ -1135,5 +1136,79 @@ describe('NpForm', () => {
     await nextTick()
     expect(wrapper.find('.n-form-item-feedback').exists()).toBe(false)
     expect(wrapper.findComponent(NInput).props('value')).toBe('shanghai')
+  })
+
+  test('builtin date field treats undefined and null as cleared', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      columns: [
+        {
+          label: '到期日期',
+          key: 'expireAt',
+          type: 'date',
+          props: { valueFormat: 'yyyy-MM-dd' },
+        },
+      ],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+    const datePicker = wrapper.findComponent(NDatePicker)
+    const updateFormattedValue = datePicker.props('onUpdateFormattedValue') as (
+      v: string
+    ) => void
+    const getInputValue = () =>
+      (datePicker.find('input').element as HTMLInputElement).value
+
+    // 未设置时也传受控空值 null，避免 naive-ui 视为非受控
+    expect(datePicker.props('formattedValue')).toBe(null)
+
+    // 选择日期
+    updateFormattedValue('2026-12-31')
+    await nextTick()
+    expect(datePicker.props('formattedValue')).toBe('2026-12-31')
+    expect(getInputValue()).toBe('2026-12-31')
+
+    // 删除字段（undefined）同样清空显示
+    ctx!.setData({})
+    await nextTick()
+    expect(datePicker.props('formattedValue')).toBe(null)
+    expect(getInputValue()).toBe('')
+
+    // 显式 null 同样清空显示
+    updateFormattedValue('2026-12-31')
+    await nextTick()
+    ctx!.setData({ expireAt: null })
+    await nextTick()
+    expect(datePicker.props('formattedValue')).toBe(null)
+    expect(getInputValue()).toBe('')
+  })
+
+  test('blur on empty input does not write null into form data', async () => {
+    let ctx: FormCtx
+    const option: FormOption<Record<string, any>> = {
+      columns: [{ label: '姓名', key: 'fullName' }],
+      footer: {
+        prefixRender: (_data, formCtx) => {
+          ctx = formCtx
+          return h('span')
+        },
+      },
+    }
+    const wrapper = mount(NpForm, { props: { option } })
+    await nextTick()
+
+    const input = wrapper.find('input')
+    await input.trigger('focus')
+    await input.trigger('blur')
+    await nextTick()
+
+    expect('fullName' in ctx!.data).toBe(false)
+    expect(ctx!.data).toEqual({})
   })
 })
